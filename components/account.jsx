@@ -215,7 +215,9 @@ function OrdersContent() {
               <div className="d-flex justify-content-between flex-wrap">
                 <h2 className="h5">Order #{o.id}</h2>
                 <span className="rbt-badge">
-                  {o.order_status || o.payment_status || o.status || 'pending'}
+                  {o.payment_method === 'cod' && o.payment_status !== 'paid'
+                    ? 'COD — Collect on delivery'
+                    : o.order_status || o.payment_status || o.status || 'pending'}
                 </span>
               </div>
               <p>
@@ -229,11 +231,13 @@ function OrdersContent() {
               )}
               {(o.seller_orders || []).map((part, index) => (
                 <div className="next-order-part" key={part.id || index}>
-                  <strong>Delivery: {part.status || 'pending'}</strong>
-                  {['paid', 'partially_refunded'].includes(o.status) && (
+                  <strong>Delivery: {shipmentStage(part)}</strong>
+                  {(o.payment_method === 'cod' ||
+                    ['paid', 'partially_refunded'].includes(o.status)) && (
                     <ol className="market-order-timeline">
                       {[
                         ['pending', 'Order received'],
+                        ['accepted', 'Accepted by seller'],
                         ['shipped', 'Dispatched'],
                         ['delivered', 'Delivered'],
                       ].map(([status, label], index) => (
@@ -241,11 +245,15 @@ function OrdersContent() {
                           key={status}
                           className={
                             index <=
-                            ['pending', 'shipped', 'delivered'].indexOf(part.status)
+                            ['pending', 'accepted', 'shipped', 'delivered'].indexOf(
+                              shipmentStage(part),
+                            )
                               ? 'is-complete'
                               : ''
                           }
-                          aria-current={part.status === status ? 'step' : undefined}
+                          aria-current={
+                            shipmentStage(part) === status ? 'step' : undefined
+                          }
                         >
                           {label}
                         </li>
@@ -286,4 +294,10 @@ export function Orders() {
       <OrdersContent />
     </AuthGate>
   );
+}
+
+function shipmentStage(part) {
+  return part.status === 'pending' && part.accepted_at
+    ? 'accepted'
+    : part.status || 'pending';
 }

@@ -25,6 +25,7 @@ export default function OrderActions({ shipment, paid, onReload }) {
       setBusy(false);
     }
   }
+  const unpaidCOD = shipment.payment_method === 'cod' && !paid;
   const safeTracking = /^https:\/\//i.test(shipment.tracking_url || '');
   return (
     <div className="market-order-actions">
@@ -52,7 +53,7 @@ export default function OrderActions({ shipment, paid, onReload }) {
           {r.response && <p>Seller/support response: {r.response}</p>}
         </div>
       ))}
-      {paid && (
+      {(paid || (unpaidCOD && shipment.status === 'pending')) && (
         <button
           className="market-outline-button"
           type="button"
@@ -70,10 +71,10 @@ export default function OrderActions({ shipment, paid, onReload }) {
               {shipment.status === 'pending' && (
                 <option value="cancel">Request cancellation</option>
               )}
-              {shipment.status === 'delivered' && (
+              {!unpaidCOD && shipment.status === 'delivered' && (
                 <option value="return">Request return</option>
               )}
-              <option value="refund">Refund enquiry</option>
+              {!unpaidCOD && <option value="refund">Refund enquiry</option>}
             </select>
           </label>
           <label>

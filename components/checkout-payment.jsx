@@ -4,7 +4,13 @@ import { checkedPayUFields, verifyPayUOrder } from '@/lib/payu-payment.mjs';
 import { money } from '@/lib/api.mjs';
 import { Button } from './ui';
 
-export default function CheckoutPayment({ order, configured, onPaid }) {
+export default function CheckoutPayment({
+  order,
+  configured,
+  onPaid,
+  codEnabled,
+  onMethodChange,
+}) {
   const [method, setMethod] = useState('card');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -41,20 +47,31 @@ export default function CheckoutPayment({ order, configured, onPaid }) {
         {[
           ['card', 'Credit / debit card', 'Enter test card details'],
           ['bank', 'Net banking', 'Authorize with your bank'],
+          ...(codEnabled
+            ? [['cod', 'Cash on Delivery', 'Pay when your order arrives']]
+            : []),
         ].map(([value, title, description]) => (
           <button
             key={value}
             type="button"
             aria-pressed={method === value}
-            disabled={busy}
-            onClick={() => setMethod(value)}
+            disabled={busy || (value === 'cod' && !!order)}
+            onClick={() => {
+              setMethod(value);
+              onMethodChange?.(value === 'cod' ? 'cod' : 'prepaid');
+            }}
           >
             <strong>{title}</strong>
             <span>{description}</span>
           </button>
         ))}
       </div>
-      {!configured ? (
+      {method === 'cod' ? (
+        <p className="own-payment-note">
+          Pay on delivery. Complete your address and select Place Cash on Delivery order
+          above. No online payment is required.
+        </p>
+      ) : !configured ? (
         <p role="status">Payments are not available yet.</p>
       ) : !fields ? (
         <p>Complete delivery details and continue to payment.</p>

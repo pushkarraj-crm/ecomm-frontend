@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { addressText, itemsOf, money, request, validAddress } from '@/lib/api.mjs';
 import { createPayUOrder, verifyPayUOrder } from '@/lib/payu-payment.mjs';
 import CheckoutPayment from './checkout-payment';
+import { createCODOrder } from '@/lib/cod-checkout.mjs';
 import { useResource, useStore } from './store-provider';
 import {
   AddressFields,
@@ -23,6 +24,7 @@ function CheckoutContent() {
     gateway = useResource('/orders/payu/config/');
   const { session, refreshCart } = useStore();
   const [selection, setSelection] = useState(''),
+    [paymentMode, setPaymentMode] = useState('prepaid'),
     [saved, setSaved] = useState([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
@@ -115,13 +117,19 @@ function CheckoutContent() {
         throw new Error(
           'This address needs street, city, state and postal code. Edit it in My account or add a new address.',
         );
-      const order = await createPayUOrder({
+      const order = await (paymentMode === 'cod' ? createCODOrder : createPayUOrder)({
         name: data.name.trim(),
         phone: data.phone.trim(),
         address_id: address.id,
         coupon_code: quote?.coupon_code || '',
       });
-      if (order.order_status === 'paid') {
+      if (paymentMode === 'cod') {
+        await refreshCart().catch(() => {});
+        router.push(
+          '/checkout-thankyou/?payment_method=cod&order_id=' +
+            encodeURIComponent(order.order_id),
+        );
+      } else if (order.order_status === 'paid') {
         const id = await verifyPayUOrder(order.order_id);
         await refreshCart().catch(() => {});
         router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
@@ -164,8 +172,8 @@ function CheckoutContent() {
           </li>
         </ol>
         <p className="checkout-test-notice" role="status">
-          Test mode — no real money is collected.
-          {!gateway.data?.configured && ' Payments are not available yet.'}
+          Online payments are in test mode. Cash on Delivery orders are payable on
+          delivery.
         </p>
         <div className="own-checkout-grid">
           <div className="own-checkout-main">
@@ -235,14 +243,26 @@ function CheckoutContent() {
                   )}
                   <Button
                     type="submit"
-                    disabled={busy || couponBusy || !gateway.data?.configured}
+                    disabled={
+                      busy ||
+                      couponBusy ||
+                      (paymentMode === 'cod'
+                        ? !gateway.data?.cod_enabled
+                        : !gateway.data?.configured)
+                    }
                   >
-                    {busy ? 'Preparing payment…' : 'Continue to payment'}
+                    {busy
+                      ? 'Preparing your order…'
+                      : paymentMode === 'cod'
+                        ? 'Place Cash on Delivery order'
+                        : 'Continue to payment'}
                   </Button>
                 </fieldset>
               </form>
             </div>
             <CheckoutPayment
+              codEnabled={!!gateway.data?.cod_enabled}
+              onMethodChange={setPaymentMode}
               order={checkoutOrder}
               configured={!!gateway.data?.configured}
               onPaid={async (id) => {
@@ -286,11 +306,18 @@ function CheckoutContent() {
           </div>
           <aside className="own-checkout-sidebar">
             <CheckoutSummary
+              paymentMode={paymentMode}
               items={items}
               quote={quote}
               order={checkoutOrder}
               busy={busy}
-              disabled={busy || couponBusy || !gateway.data?.configured}
+              disabled={
+                busy ||
+                couponBusy ||
+                (paymentMode === 'cod'
+                  ? !gateway.data?.cod_enabled
+                  : !gateway.data?.configured)
+              }
             />
 
             <form className="next-panel market-coupon-form" onSubmit={applyCoupon}>
@@ -401,10 +428,16 @@ export default function Checkout() {
 export function ThankYou() {
   const query = useSearchParams();
   const [verified, setVerified] = useState(false);
+  const cod = query.get('payment_method') === 'cod';
   const id = query.get('order_id');
   useEffect(() => {
-    setVerified(!!id && sessionStorage.getItem('marketplace_verified_order') === id);
-  }, [id]);
+    setVerified(
+      !!id &&
+        sessionStorage.getItem(
+          cod ? 'marketplace_confirmed_cod_order' : 'marketplace_verified_order',
+        ) === id,
+    );
+  }, [id, cod]);
   return (
     <AuthGate>
       <section className="rbt-section-gap2">
@@ -414,7 +447,9 @@ export function ThankYou() {
           </h1>
           <p>
             {verified
-              ? `Payment for order #${id} has been verified.`
+              ? cod
+                ? `Your Cash on Delivery order #${id} is placed. Please pay on delivery.`
+                : `Payment for order #${id} has been verified.`
               : 'Open My orders for the latest payment and delivery status.'}
           </p>
           <Link className="rbt-btn" href="/my-order-history/">

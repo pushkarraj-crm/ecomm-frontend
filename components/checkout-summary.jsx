@@ -1,7 +1,14 @@
 'use client';
 import Link from 'next/link';
 import { money } from '@/lib/api.mjs';
-export default function CheckoutSummary({ items, quote, order, disabled, busy }) {
+export default function CheckoutSummary({
+  items,
+  quote,
+  order,
+  disabled,
+  busy,
+  paymentMode,
+}) {
   const count = items.reduce((sum, item) => sum + Number(item.quantity), 0);
   const subtotal = items.reduce(
     (sum, item) => sum + Number(item.price) * Number(item.quantity),
@@ -33,7 +40,11 @@ export default function CheckoutSummary({ items, quote, order, disabled, busy })
           form="checkout-delivery-form"
           disabled={disabled}
         >
-          {busy ? 'Please wait…' : 'Continue to payment'}
+          {busy
+            ? 'Please wait…'
+            : paymentMode === 'cod'
+              ? 'Place Cash on Delivery order'
+              : 'Continue to payment'}
         </button>
       ) : (
         <button
@@ -48,7 +59,11 @@ export default function CheckoutSummary({ items, quote, order, disabled, busy })
           Complete payment
         </button>
       )}
-      <p>Your order is confirmed after payment is verified.</p>
+      <p>
+        {paymentMode === 'cod'
+          ? 'Pay the order total on delivery. No online payment is required.'
+          : 'Your order is confirmed after payment is verified.'}
+      </p>
       <p className="checkout-summary-terms">
         By continuing, you agree to our <Link href="/terms-policy/">terms</Link> and{' '}
         <Link href="/return-policy/">return policy</Link>.
