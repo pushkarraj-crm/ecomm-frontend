@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { addressText, itemsOf, request, validAddress } from '@/lib/api.mjs';
 import { payForCart } from '@/lib/payment.mjs';
+import { verifyCashfreeOrder } from '@/lib/cashfree-payment.mjs';
 import { useResource, useStore } from './store-provider';
 import {
   AddressFields,
@@ -18,7 +19,8 @@ import { OrderSummary } from './cart';
 function CheckoutContent() {
   const cart = useResource('/cart/'),
     addresses = useResource('/customer/addresses/'),
-    profile = useResource('/customer/profile/');
+    profile = useResource('/customer/profile/'),
+    gateway = useResource('/orders/cashfree/config/');
   const { session, refreshCart } = useStore();
   const [selection, setSelection] = useState(''),
     [saved, setSaved] = useState([]),
@@ -33,10 +35,11 @@ function CheckoutContent() {
     const rows = itemsOf(addresses.data);
     setSelection(String(rows.find((a) => a.is_default)?.id || ''));
   }, [addresses.data]);
-  if (cart.loading || addresses.loading || profile.loading)
+  if (cart.loading || addresses.loading || profile.loading || gateway.loading)
     return <Loading text="Preparing checkout…" />;
   const failure =
     cart.error ||
+    gateway.error ||
     (addresses.error?.status !== 404 ? addresses.error : null) ||
     (profile.error?.status !== 404 ? profile.error : null);
   if (failure)
@@ -47,6 +50,7 @@ function CheckoutContent() {
           cart.reload();
           addresses.reload();
           profile.reload();
+          gateway.reload();
         }}
       />
     );
@@ -55,15 +59,16 @@ function CheckoutContent() {
   if (!items.length) return <Empty title="Your cart is empty" />;
   async function applyCoupon(e) {
     e.preventDefault();
-    if (couponBusy) return;
+    if (couponBusy || !coupon.trim()) return;
     setCouponBusy(true);
     setCouponMessage('');
     setQuote(null);
     try {
       const result = await request('/orders/coupon/preview/', {
         method: 'POST',
-        body: { coupon_code: coupon },
+        body: { coupon_code: coupon.trim().toUpperCase() },
       });
+      setCoupon(result.coupon_code);
       setQuote(result);
       setCouponMessage('Coupon applied. Final amount is checked again at payment.');
     } catch (e) {
@@ -74,7 +79,11 @@ function CheckoutContent() {
   }
   async function submit(e) {
     e.preventDefault();
-    if (busy) return;
+    if (busy || couponBusy) return;
+    if (coupon.trim() && !quote) {
+      setError('Apply your coupon code or clear it before continuing to payment.');
+      return;
+    }
     setBusy(true);
     setError('');
     const data = Object.fromEntries(new FormData(e.currentTarget));
@@ -125,7 +134,12 @@ function CheckoutContent() {
   return (
     <section className="rbt-section-gap2">
       <div className="container">
-        <h1 className="h3 mb--32">Delivery and Payment</h1>
+        <h1 className="h3 mb--32">Checkout</h1>
+        <p className="next-panel" role="status">
+          Cashfree sandbox checkout — test payments only. No real money is collected.
+          {!gateway.data?.configured &&
+            ' Payment testing is not available yet: sandbox API keys must be configured.'}
+        </p>
         <div className="row row--30">
           <div className="col-lg-8">
             <div className="rbt-checkout-wrapper-box next-panel">
@@ -161,16 +175,21 @@ function CheckoutContent() {
                 </Field>
                 {!selection && <AddressFields />}
                 <p>
-                  Complete payment securely with Razorpay. Your order is confirmed after
-                  verification.
+                  Complete your test payment with Cashfree. Your order is confirmed
+                  after verification.
                 </p>
                 {error && (
                   <p role="alert" className="next-error">
                     {error}
                   </p>
                 )}
-                <Button type="submit" disabled={busy}>
-                  {busy ? 'Payment in progress…' : 'Continue to secure payment'}
+                <Button
+                  type="submit"
+                  disabled={busy || couponBusy || !gateway.data?.configured}
+                >
+                  {busy
+                    ? 'Verifying test payment…'
+                    : 'Continue to Cashfree test payment'}
                 </Button>
               </form>
             </div>
@@ -178,15 +197,20 @@ function CheckoutContent() {
           <div className="col-lg-4">
             <OrderSummary items={items} quote={quote} />
             <form className="next-panel market-coupon-form" onSubmit={applyCoupon}>
-              <label htmlFor="coupon-code">Have a coupon?</label>
+              <h2 className="h5">Coupon code</h2>
+              <label htmlFor="coupon-code">Have a coupon? Enter it below.</label>
               <input
                 id="coupon-code"
                 value={coupon}
                 onChange={(e) => {
                   setCoupon(e.target.value);
                   setQuote(null);
+                  setCouponMessage('');
                 }}
                 maxLength={40}
+                autoCapitalize="characters"
+                autoComplete="off"
+                disabled={busy || couponBusy}
                 placeholder="Enter coupon code"
               />
               <Button
@@ -233,10 +257,46 @@ function CheckoutContent() {
     </section>
   );
 }
+function CashfreeReturn({ orderId }) {
+  const router = useRouter();
+  const [error, setError] = useState('');
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let live = true;
+    if (!/^\d+$/.test(orderId)) {
+      setError('Invalid order reference. Open My orders to check payment status.');
+      return;
+    }
+    setError('');
+    verifyCashfreeOrder(orderId)
+      .then(() => {
+        if (live)
+          router.replace('/checkout-thankyou/?order_id=' + encodeURIComponent(orderId));
+      })
+      .catch((failure) => {
+        if (live) setError(failure.message);
+      });
+    return () => {
+      live = false;
+    };
+  }, [orderId, router, retry]);
+  if (error)
+    return (
+      <section className="container next-panel">
+        <h1>Check test payment status</h1>
+        <p role="alert">{error}</p>
+        <Button onClick={() => setRetry((value) => value + 1)}>Check again</Button>{' '}
+        <Link href="/my-order-history/">My orders</Link>
+      </section>
+    );
+  return <Loading text="Verifying your Cashfree test payment…" />;
+}
 export default function Checkout() {
+  const query = useSearchParams();
+  const returning = query.get('cashfree_order_id');
   return (
     <AuthGate>
-      <CheckoutContent />
+      {returning ? <CashfreeReturn orderId={returning} /> : <CheckoutContent />}
     </AuthGate>
   );
 }

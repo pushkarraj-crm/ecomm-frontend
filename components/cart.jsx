@@ -28,10 +28,7 @@ export function OrderSummary({ items, checkout = false, quote = null }) {
         )}
         <p className="description-text">Final amount is confirmed at payment.</p>
         {checkout ? (
-          <Link
-            className="rbt-btn w-100 text-center"
-            href="/checkout-delivery-step-one/"
-          >
+          <Link className="rbt-btn w-100 text-center" href="/checkout/">
             Proceed to Checkout
           </Link>
         ) : (

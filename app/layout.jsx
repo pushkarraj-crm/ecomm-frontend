@@ -5,7 +5,7 @@ import './marketplace.css';
 export const metadata = {
   title: { default: 'Unimart | Online Shopping', template: '%s | Unimart' },
   description:
-    'Shop the latest products at Unimart. Manage your cart, delivery addresses and orders with secure Razorpay checkout.',
+    'Shop the latest products at Unimart. Manage your cart, delivery addresses and orders with secure checkout.',
   icons: { icon: '/assets/images/favicon.png' },
 };
 export default async function RootLayout({ children }) {

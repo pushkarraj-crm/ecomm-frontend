@@ -90,7 +90,7 @@ export default function Product({ productId }) {
       });
       await refreshCart();
       notify('Added to your cart.');
-      if (buyNow) router.push('/checkout-delivery-step-one/');
+      if (buyNow) router.push('/checkout/');
     } catch (e) {
       notify(e.message, true);
     } finally {

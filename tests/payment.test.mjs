@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { payForCart } from '../lib/payment.mjs';
+import { payWithRazorpay as payForCart } from '../lib/payment.mjs';
 globalThis.localStorage = { getItem: () => null, removeItem() {} };
 test('payment is confirmed only after the server verifies the callback', async () => {
   let options;
