@@ -3,9 +3,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { addressText, itemsOf, money, request, validAddress } from '@/lib/api.mjs';
-import { createCashfreeOrder } from '@/lib/cashfree-payment.mjs';
+import { createPayUOrder, verifyPayUOrder } from '@/lib/payu-payment.mjs';
 import CheckoutPayment from './checkout-payment';
-import { verifyCashfreeOrder } from '@/lib/cashfree-payment.mjs';
 import { useResource, useStore } from './store-provider';
 import {
   AddressFields,
@@ -21,7 +20,7 @@ function CheckoutContent() {
   const cart = useResource('/cart/'),
     addresses = useResource('/customer/addresses/'),
     profile = useResource('/customer/profile/'),
-    gateway = useResource('/orders/cashfree/config/');
+    gateway = useResource('/orders/payu/config/');
   const { session, refreshCart } = useStore();
   const [selection, setSelection] = useState(''),
     [saved, setSaved] = useState([]),
@@ -116,14 +115,14 @@ function CheckoutContent() {
         throw new Error(
           'This address needs street, city, state and postal code. Edit it in My account or add a new address.',
         );
-      const order = await createCashfreeOrder({
+      const order = await createPayUOrder({
         name: data.name.trim(),
         phone: data.phone.trim(),
         address_id: address.id,
         coupon_code: quote?.coupon_code || '',
       });
       if (order.order_status === 'paid') {
-        const id = await verifyCashfreeOrder(order.order_id);
+        const id = await verifyPayUOrder(order.order_id);
         await refreshCart().catch(() => {});
         router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
       } else {
@@ -238,7 +237,7 @@ function CheckoutContent() {
                     type="submit"
                     disabled={busy || couponBusy || !gateway.data?.configured}
                   >
-                    {busy ? 'Verifying test payment…' : 'Continue to payment'}
+                    {busy ? 'Preparing payment…' : 'Continue to payment'}
                   </Button>
                 </fieldset>
               </form>
@@ -356,7 +355,7 @@ function CheckoutContent() {
     </section>
   );
 }
-function CashfreeReturn({ orderId }) {
+function PaymentReturn({ orderId }) {
   const router = useRouter();
   const [error, setError] = useState('');
   const [retry, setRetry] = useState(0);
@@ -367,7 +366,7 @@ function CashfreeReturn({ orderId }) {
       return;
     }
     setError('');
-    verifyCashfreeOrder(orderId)
+    verifyPayUOrder(orderId)
       .then(() => {
         if (live)
           router.replace('/checkout-thankyou/?order_id=' + encodeURIComponent(orderId));
@@ -392,10 +391,10 @@ function CashfreeReturn({ orderId }) {
 }
 export default function Checkout() {
   const query = useSearchParams();
-  const returning = query.get('cashfree_order_id');
+  const returning = query.get('payu_order_id');
   return (
     <AuthGate>
-      {returning ? <CashfreeReturn orderId={returning} /> : <CheckoutContent />}
+      {returning ? <PaymentReturn orderId={returning} /> : <CheckoutContent />}
     </AuthGate>
   );
 }

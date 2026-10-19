@@ -1,124 +1,31 @@
 'use client';
-import { useEffect, useId, useRef, useState } from 'react';
-import {
-  loadCashfreeScript,
-  payCashfreeOrder,
-  verifyCashfreeOrder,
-} from '@/lib/cashfree-payment.mjs';
+import { useEffect, useState } from 'react';
+import { checkedPayUFields, verifyPayUOrder } from '@/lib/payu-payment.mjs';
 import { money } from '@/lib/api.mjs';
 import { Button } from './ui';
+
 export default function CheckoutPayment({ order, configured, onPaid }) {
-  const [method, setMethod] = useState('upi'),
-    [ready, setReady] = useState(false),
-    [complete, setComplete] = useState(false),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(''),
-    [retry, setRetry] = useState(0);
-  const prefix = 'pay-' + useId().replace(/[^a-zA-Z0-9_-]/g, ''),
-    session = useRef(null),
-    paid = useRef(false);
-  const onPaidRef = useRef(onPaid);
-  onPaidRef.current = onPaid;
+  const [method, setMethod] = useState('card');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
   useEffect(() => {
-    if (!order || !configured) return;
-    let live = true;
-    const mounted = [];
-    setReady(false);
-    setComplete(false);
-    setError('');
-    loadCashfreeScript()
-      .then(() => {
-        if (!live) return;
-        const cashfree = window.Cashfree({ mode: 'sandbox' });
-        const names =
-          method === 'upi'
-            ? ['upiQr']
-            : ['cardNumber', 'cardHolder', 'cardExpiry', 'cardCvv'];
-        const fields = names.map((name) => {
-          const field = cashfree.create(
-            name,
-            name === 'upiQr'
-              ? { values: { size: '220px' } }
-              : {
-                  style: {
-                    base: {
-                      fontSize: '16px',
-                      color: '#242334',
-                      padding: '12px',
-                      border: '1px solid #ddd',
-                      borderRadius: '6px',
-                    },
-                  },
-                },
-          );
-          mounted.push(field);
-          field.on('loaderror', () => {
-            if (live)
-              setError('The secure payment field could not load. Please retry.');
-          });
-          field.mount('#' + prefix + '-' + name);
-          return field;
-        });
-        const update = () => {
-          if (live) setComplete(fields.every((field) => field.isComplete()));
-        };
-        fields.forEach((field) => {
-          field.on('ready', () => {
-            if (live) {
-              setReady(true);
-              update();
-            }
-          });
-          field.on('change', update);
-        });
-        if (method === 'card')
-          fields[0].on('change', (data) => {
-            if (data?.value?.cvvLength)
-              fields[3].update({ cvvLength: data.value.cvvLength });
-          });
-        session.current = { cashfree, component: fields[0] };
-      })
-      .catch((failure) => {
-        if (live) setError(failure.message);
-      });
-    return () => {
-      live = false;
-      session.current = null;
-      for (const field of mounted) {
-        if (typeof field.unmount === 'function') field.unmount();
-        else if (typeof field.destroy === 'function') field.destroy();
-      }
-    };
-  }, [order, configured, method, prefix, retry]);
-  async function finish(id) {
-    if (paid.current) return;
-    paid.current = true;
-    await onPaidRef.current(id);
-  }
-  async function pay() {
-    if (busy || !ready || !session.current) return;
+    const restore = () => setBusy(false);
+    window.addEventListener('pageshow', restore);
+    return () => window.removeEventListener('pageshow', restore);
+  }, []);
+  let fields = null;
+  try {
+    if (order) fields = checkedPayUFields(order);
+  } catch {}
+  async function check() {
     setBusy(true);
     setError('');
     try {
-      await finish(
-        await payCashfreeOrder(
-          order,
-          session.current.cashfree,
-          session.current.component,
-        ),
-      );
+      await onPaid(await verifyPayUOrder(order.order_id));
     } catch (failure) {
       setError(failure.message);
     } finally {
       setBusy(false);
-    }
-  }
-  async function check() {
-    setError('');
-    try {
-      await finish(await verifyCashfreeOrder(order.order_id));
-    } catch (failure) {
-      setError(failure.message);
     }
   }
   return (
@@ -129,18 +36,15 @@ export default function CheckoutPayment({ order, configured, onPaid }) {
       <h2 className="checkout-step-heading">
         <span>2</span> Payment method
       </h2>
-      <p>
-        Select how you’d like to pay. Your order summary and delivery details stay on
-        this page.
-      </p>
+      <p>Choose how you’d like to pay.</p>
       <div className="own-payment-methods" role="group" aria-label="Payment method">
         {[
-          ['upi', 'UPI / QR', 'Scan with a UPI payment app'],
-          ['card', 'Credit / debit card', 'Secure card details'],
+          ['card', 'Credit / debit card', 'Enter test card details'],
+          ['bank', 'Net banking', 'Authorize with your bank'],
         ].map(([value, title, description]) => (
           <button
-            type="button"
             key={value}
+            type="button"
             aria-pressed={method === value}
             disabled={busy}
             onClick={() => setMethod(value)}
@@ -151,75 +55,123 @@ export default function CheckoutPayment({ order, configured, onPaid }) {
         ))}
       </div>
       {!configured ? (
-        <p role="status" className="own-payment-note">
-          Payments are not available yet. You can review your delivery details and apply
-          a coupon.
-        </p>
-      ) : !order ? (
-        <p className="own-payment-note">
-          Complete delivery details above and continue to enable payment.
-        </p>
+        <p role="status">Payments are not available yet.</p>
+      ) : !fields ? (
+        <p>Complete delivery details and continue to payment.</p>
       ) : (
         <>
-          <div className="own-secure-fields" key={method + '-' + retry}>
-            {method === 'upi' ? (
-              <>
-                <h3 className="h6">Pay with UPI</h3>
-                <p>Generate a payment QR here, then scan it using your UPI app.</p>
-                <div id={prefix + '-upiQr'} className="own-payment-qr" />
-              </>
-            ) : (
-              <>
-                <p>
-                  Card details are handled by secure payment fields and are never sent
-                  to our server.
-                </p>
-                {[
-                  ['cardNumber', 'Card number'],
-                  ['cardHolder', 'Name on card'],
-                  ['cardExpiry', 'Expiry date'],
-                  ['cardCvv', 'Security code'],
-                ].map(([name, label]) => (
-                  <div className="own-card-field" key={name}>
-                    <span>{label}</span>
-                    <div id={prefix + '-' + name} />
-                  </div>
-                ))}
-              </>
-            )}
-          </div>
-          {error && (
-            <p role="alert" className="next-error">
-              {error}{' '}
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setRetry((value) => value + 1)}
-              >
-                Reload payment fields
-              </button>
-            </p>
-          )}
-          <Button
-            type="button"
-            disabled={busy || !ready || (method === 'card' && !complete)}
-            onClick={pay}
+          <form
+            action={order.payment.action}
+            method="post"
+            autoComplete="off"
+            onSubmit={() => setBusy(true)}
           >
-            {busy
-              ? 'Waiting for payment confirmation…'
-              : method === 'upi'
-                ? 'Generate payment QR'
-                : `Pay ${money(order.total)}`}
-          </Button>{' '}
-          <Button type="button" small secondary onClick={check}>
+            {Object.entries(fields).map(([name, value]) => (
+              <input key={name} type="hidden" name={name} value={value} />
+            ))}
+            <input type="hidden" name="pg" value={method === 'card' ? 'CC' : 'NB'} />
+            {method === 'card' ? (
+              <div className="payu-card-fields" key="card">
+                <input type="hidden" name="bankcode" value="CC" />
+                <p className="own-payment-note">
+                  Test mode. Use PayU test card details only. Your bank may open an
+                  authentication page.
+                </p>
+                <label>
+                  Name on card
+                  <input name="ccname" required maxLength={100} autoComplete="off" />
+                </label>
+                <label>
+                  Card number
+                  <input
+                    name="ccnum"
+                    required
+                    inputMode="numeric"
+                    pattern="[0-9]{13,19}"
+                    maxLength={19}
+                    autoComplete="off"
+                  />
+                </label>
+                <div className="payu-card-row">
+                  <label>
+                    Expiry month
+                    <select name="ccexpmon" required defaultValue="">
+                      <option value="" disabled>
+                        MM
+                      </option>
+                      {Array.from({ length: 12 }, (_, i) =>
+                        String(i + 1).padStart(2, '0'),
+                      ).map((value) => (
+                        <option key={value}>{value}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Expiry year
+                    <select name="ccexpyr" required defaultValue="">
+                      <option value="" disabled>
+                        YYYY
+                      </option>
+                      {Array.from(
+                        { length: 16 },
+                        (_, i) => new Date().getFullYear() + i,
+                      ).map((value) => (
+                        <option key={value}>{value}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    CVV
+                    <input
+                      type="password"
+                      name="ccvv"
+                      required
+                      inputMode="numeric"
+                      pattern="[0-9]{3,4}"
+                      maxLength={4}
+                      autoComplete="off"
+                    />
+                  </label>
+                </div>
+              </div>
+            ) : (
+              <div className="payu-card-fields" key="bank">
+                <label>
+                  Select bank
+                  <select name="bankcode" required defaultValue="">
+                    <option value="" disabled>
+                      Choose your bank
+                    </option>
+                    <option value="AXIB">Axis Bank</option>
+                    <option value="HDFB">HDFC Bank</option>
+                    <option value="ICIB">ICICI Bank</option>
+                    <option value="SBIB">State Bank of India</option>
+                    <option value="KKBK">Kotak Mahindra Bank</option>
+                  </select>
+                </label>
+                <p>
+                  You’ll authorize this payment on your bank’s page and return here.
+                </p>
+              </div>
+            )}
+            <Button type="submit" disabled={busy}>
+              {busy ? 'Opening bank authentication…' : 'Pay ' + money(order.total)}
+            </Button>
+          </form>
+          <p className="own-payment-note">
+            Payment details go directly to PayU. Your order is confirmed only after
+            server verification.
+          </p>
+          <Button type="button" disabled={busy} onClick={check}>
             Check payment status
           </Button>
+          {error && (
+            <p role="alert" className="next-error">
+              {error}
+            </p>
+          )}
         </>
       )}
-      <p className="own-payment-security">
-        Test mode · Payment is confirmed only after server verification. Your bank or
-        UPI app may request authentication.
-      </p>
     </section>
   );
 }

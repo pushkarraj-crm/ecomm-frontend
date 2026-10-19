@@ -3308,3 +3308,44 @@ html[data-theme='dark'] .market-category-filter-row:has(input:checked) > label {
     height: 60px;
   }
 }
+
+.payu-card-fields {
+  display: grid;
+  gap: 16px;
+  max-width: 560px;
+  margin: 24px 0;
+}
+.payu-card-fields label {
+  display: grid;
+  gap: 8px;
+  font-weight: 600;
+}
+.payu-card-fields input,
+.payu-card-fields select {
+  width: 100%;
+  height: 48px;
+  border: 1px solid var(--checkout-border, #d6d6dc);
+  border-radius: 7px;
+  padding: 10px 12px;
+  background: var(--color-white, #fff);
+  color: var(--color-heading, #242334);
+  font-size: 16px;
+}
+.payu-card-fields input:focus,
+.payu-card-fields select:focus {
+  outline: 2px solid var(--color-primary, #782d8b);
+  outline-offset: 2px;
+}
+.payu-card-row {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 480px) {
+  .payu-card-row {
+    grid-template-columns: 1fr 1fr;
+  }
+  .payu-card-row label:last-child {
+    grid-column: 1/-1;
+  }
+}
