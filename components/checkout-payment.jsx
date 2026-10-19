@@ -122,8 +122,13 @@ export default function CheckoutPayment({ order, configured, onPaid }) {
     }
   }
   return (
-    <section className="next-panel own-payment" id="checkout-payment">
-      <h2 className="h5">2. Payment method</h2>
+    <section
+      className="next-panel own-payment checkout-step-card"
+      id="checkout-payment"
+    >
+      <h2 className="checkout-step-heading">
+        <span>2</span> Payment method
+      </h2>
       <p>
         Select how you’d like to pay. Your order summary and delivery details stay on
         this page.
@@ -147,7 +152,8 @@ export default function CheckoutPayment({ order, configured, onPaid }) {
       </div>
       {!configured ? (
         <p role="status" className="own-payment-note">
-          Test payments will be available after the sandbox credentials are configured.
+          Payments are not available yet. You can review your delivery details and apply
+          a coupon.
         </p>
       ) : !order ? (
         <p className="own-payment-note">

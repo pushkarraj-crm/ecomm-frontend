@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { addressText, itemsOf, request, validAddress } from '@/lib/api.mjs';
+import { addressText, itemsOf, money, request, validAddress } from '@/lib/api.mjs';
 import { createCashfreeOrder } from '@/lib/cashfree-payment.mjs';
 import CheckoutPayment from './checkout-payment';
 import { verifyCashfreeOrder } from '@/lib/cashfree-payment.mjs';
@@ -16,7 +16,7 @@ import {
   Field,
   Loading,
 } from './ui';
-import { OrderSummary } from './cart';
+import CheckoutSummary from './checkout-summary';
 function CheckoutContent() {
   const cart = useResource('/cart/'),
     addresses = useResource('/customer/addresses/'),
@@ -141,19 +141,40 @@ function CheckoutContent() {
     }
   }
   return (
-    <section className="rbt-section-gap2">
+    <section className="rbt-section-gap2 own-checkout-page">
       <div className="container">
-        <h1 className="h3 mb--32">Checkout</h1>
-        <p className="next-panel" role="status">
-          Cashfree sandbox checkout — test payments only. No real money is collected.
-          {!gateway.data?.configured &&
-            ' Payment testing is not available yet: sandbox API keys must be configured.'}
+        <header className="checkout-titlebar">
+          <Link href="/cart/">‹ Back to cart</Link>
+          <h1>
+            Checkout{' '}
+            <span>
+              ({items.reduce((sum, item) => sum + Number(item.quantity), 0)} items)
+            </span>
+          </h1>
+          <span className="checkout-secure-label">🔒 Secure checkout</span>
+        </header>
+        <ol className="checkout-progress" aria-label="Checkout progress">
+          <li aria-current={!checkoutOrder ? 'step' : undefined}>
+            <span>1</span> Delivery address
+          </li>
+          <li aria-current={checkoutOrder ? 'step' : undefined}>
+            <span>2</span> Payment method
+          </li>
+          <li>
+            <span>3</span> Review your order
+          </li>
+        </ol>
+        <p className="checkout-test-notice" role="status">
+          Test mode — no real money is collected.
+          {!gateway.data?.configured && ' Payments are not available yet.'}
         </p>
-        <div className="row row--30">
-          <div className="col-lg-8">
-            <div className="rbt-checkout-wrapper-box next-panel">
-              <h2 className="h5">1. Delivery details</h2>
-              <form onSubmit={submit}>
+        <div className="own-checkout-grid">
+          <div className="own-checkout-main">
+            <div className="rbt-checkout-wrapper-box next-panel checkout-step-card">
+              <h2 className="checkout-step-heading">
+                <span>1</span> Delivery address
+              </h2>
+              <form id="checkout-delivery-form" onSubmit={submit}>
                 <fieldset
                   disabled={busy || !!checkoutOrder}
                   style={{ border: 0, padding: 0 }}
@@ -171,26 +192,42 @@ function CheckoutContent() {
                     defaultValue={profile.data?.mobile_number || ''}
                     autoComplete="tel"
                   />
-                  <Field label="Delivery address" name="address_id">
-                    <select
-                      id="address_id"
-                      className="rbt-input-field"
-                      value={selection}
-                      onChange={(e) => setSelection(e.target.value)}
-                      disabled={busy}
-                    >
-                      <option value="">Add a new address</option>
-                      {rows.map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.label || 'Address'} — {addressText(a)}
-                        </option>
-                      ))}
-                    </select>
-                  </Field>
+                  <fieldset className="checkout-address-options">
+                    <legend>Choose a delivery address</legend>
+                    {rows.map((address) => (
+                      <label
+                        key={address.id}
+                        className={String(address.id) === selection ? 'selected' : ''}
+                      >
+                        <input
+                          type="radio"
+                          name="delivery_choice"
+                          value={address.id}
+                          checked={String(address.id) === selection}
+                          onChange={() => setSelection(String(address.id))}
+                        />
+                        <div>
+                          <strong>{address.label || 'Saved address'}</strong>
+                          <p>{addressText(address)}</p>
+                          {address.is_default && <small>Default address</small>}
+                        </div>
+                      </label>
+                    ))}
+                    <label className={!selection ? 'selected' : ''}>
+                      <input
+                        type="radio"
+                        name="delivery_choice"
+                        value=""
+                        checked={!selection}
+                        onChange={() => setSelection('')}
+                      />
+                      <strong>Add a new delivery address</strong>
+                    </label>
+                  </fieldset>
                   {!selection && <AddressFields />}
                   <p>
-                    Complete your test payment with Cashfree. Your order is confirmed
-                    after verification.
+                    Choose your payment method below. Your order is confirmed after
+                    verification.
                   </p>
                   {error && (
                     <p role="alert" className="next-error">
@@ -201,9 +238,7 @@ function CheckoutContent() {
                     type="submit"
                     disabled={busy || couponBusy || !gateway.data?.configured}
                   >
-                    {busy
-                      ? 'Verifying test payment…'
-                      : 'Continue to Cashfree test payment'}
+                    {busy ? 'Verifying test payment…' : 'Continue to payment'}
                   </Button>
                 </fieldset>
               </form>
@@ -216,9 +251,49 @@ function CheckoutContent() {
                 router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
               }}
             />
+            <section className="next-panel checkout-step-card checkout-review">
+              <h2 className="checkout-step-heading">
+                <span>3</span> Review your order
+              </h2>
+              <Link href="/cart/">Change items or quantities</Link>
+              {items.map((item) => (
+                <article key={item.id}>
+                  <div className="checkout-item-image" aria-hidden="true">
+                    ▣
+                  </div>
+                  <div>
+                    <h3>
+                      {item.product_name ||
+                        (typeof item.product === 'object'
+                          ? item.product.name
+                          : item.product) ||
+                        'Product'}
+                    </h3>
+                    <p>
+                      {[
+                        item.size || item.variant?.size,
+                        item.color || item.variant?.color,
+                      ]
+                        .filter(Boolean)
+                        .join(' / ')}
+                    </p>
+                    <strong>{money(item.price)}</strong>
+                    <p>Quantity: {item.quantity}</p>
+                  </div>
+                  <strong>{money(Number(item.price) * Number(item.quantity))}</strong>
+                </article>
+              ))}
+            </section>
           </div>
-          <div className="col-lg-4">
-            <OrderSummary items={items} quote={quote} />
+          <aside className="own-checkout-sidebar">
+            <CheckoutSummary
+              items={items}
+              quote={quote}
+              order={checkoutOrder}
+              busy={busy}
+              disabled={busy || couponBusy || !gateway.data?.configured}
+            />
+
             <form className="next-panel market-coupon-form" onSubmit={applyCoupon}>
               <h2 className="h5">Coupon code</h2>
               <label htmlFor="coupon-code">Have a coupon? Enter it below.</label>
@@ -275,7 +350,7 @@ function CheckoutContent() {
               )}
               {couponMessage && <p role="status">{couponMessage}</p>}
             </form>
-          </div>
+          </aside>
         </div>
       </div>
     </section>
@@ -313,7 +388,7 @@ function CashfreeReturn({ orderId }) {
         <Link href="/my-order-history/">My orders</Link>
       </section>
     );
-  return <Loading text="Verifying your Cashfree test payment…" />;
+  return <Loading text="Verifying your payment…" />;
 }
 export default function Checkout() {
   const query = useSearchParams();
