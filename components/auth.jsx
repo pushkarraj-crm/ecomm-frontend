@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import GoogleSignIn from './google-signin';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
 import { request, safeNext, saveSession } from '@/lib/api.mjs';
@@ -97,6 +98,23 @@ export default function Auth({ mode = 'login', seller = false }) {
               ? 'Manage access to your account.'
               : 'Welcome to Unimart. Enter your details to continue.'}
           </p>
+          {!reset && !message && (
+            <GoogleSignIn
+              role={seller ? 'seller' : 'customer'}
+              request={request}
+              onSuccess={async (data) => {
+                if (data.onboarding_required) {
+                  window.location.href =
+                    'https://d2c-seller-dashboard.vercel.app/signup';
+                  return;
+                }
+                saveSession(data, data.email, seller);
+                router.replace(
+                  safeNext(query.get('next'), seller ? '/seller-dashboard/' : '/'),
+                );
+              }}
+            />
+          )}
           {message ? (
             <div role="status">
               <p>{message}</p>
