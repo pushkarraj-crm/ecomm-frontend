@@ -2919,3 +2919,72 @@ html[data-theme='dark'] .market-category-filter-row:has(input:checked) > label {
     font-size: 13px;
   }
 }
+.own-payment {
+  margin-top: 24px;
+}
+.own-payment-methods {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 20px 0;
+}
+.own-payment-methods button {
+  padding: 18px;
+  text-align: left;
+  border: 1px solid #ddd;
+  border-radius: 10px;
+  background: #fff;
+  color: #292333;
+}
+.own-payment-methods button[aria-pressed='true'] {
+  border-color: #732d8a;
+  box-shadow: 0 0 0 1px #732d8a;
+  background: #faf4fc;
+}
+.own-payment-methods strong,
+.own-payment-methods span {
+  display: block;
+}
+.own-payment-methods span {
+  font-size: 13px;
+  color: #777;
+  margin-top: 6px;
+}
+.own-payment-note {
+  padding: 20px;
+  background: #f7f5fa;
+  border-radius: 8px;
+}
+.own-payment-security {
+  font-size: 12px;
+  color: #737080;
+  margin-top: 20px;
+}
+.own-card-field {
+  margin-bottom: 16px;
+}
+.own-card-field > span {
+  display: block;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+.own-card-field > div {
+  min-height: 48px;
+}
+.own-payment-qr {
+  min-height: 230px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.own-secure-fields {
+  margin: 20px 0;
+}
+.own-payment fieldset {
+  border: 0;
+}
+@media (max-width: 500px) {
+  .own-payment-methods {
+    grid-template-columns: 1fr;
+  }
+}

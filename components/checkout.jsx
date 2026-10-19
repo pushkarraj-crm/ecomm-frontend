@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { addressText, itemsOf, request, validAddress } from '@/lib/api.mjs';
-import { payForCart } from '@/lib/payment.mjs';
+import { createCashfreeOrder } from '@/lib/cashfree-payment.mjs';
+import CheckoutPayment from './checkout-payment';
 import { verifyCashfreeOrder } from '@/lib/cashfree-payment.mjs';
 import { useResource, useStore } from './store-provider';
 import {
@@ -29,7 +30,8 @@ function CheckoutContent() {
     [coupon, setCoupon] = useState(''),
     [quote, setQuote] = useState(null),
     [couponBusy, setCouponBusy] = useState(false),
-    [couponMessage, setCouponMessage] = useState('');
+    [couponMessage, setCouponMessage] = useState(''),
+    [checkoutOrder, setCheckoutOrder] = useState(null);
   const router = useRouter();
   useEffect(() => {
     const rows = itemsOf(addresses.data);
@@ -79,7 +81,7 @@ function CheckoutContent() {
   }
   async function submit(e) {
     e.preventDefault();
-    if (busy || couponBusy) return;
+    if (busy || couponBusy || checkoutOrder) return;
     if (coupon.trim() && !quote) {
       setError('Apply your coupon code or clear it before continuing to payment.');
       return;
@@ -114,17 +116,24 @@ function CheckoutContent() {
         throw new Error(
           'This address needs street, city, state and postal code. Edit it in My account or add a new address.',
         );
-      const id = await payForCart(
-        {
-          name: data.name.trim(),
-          phone: data.phone.trim(),
-          address_id: address.id,
-          coupon_code: quote?.coupon_code || '',
-        },
-        session.email,
-      );
-      await refreshCart().catch(() => {});
-      router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
+      const order = await createCashfreeOrder({
+        name: data.name.trim(),
+        phone: data.phone.trim(),
+        address_id: address.id,
+        coupon_code: quote?.coupon_code || '',
+      });
+      if (order.order_status === 'paid') {
+        const id = await verifyCashfreeOrder(order.order_id);
+        await refreshCart().catch(() => {});
+        router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
+      } else {
+        setCheckoutOrder(order);
+        requestAnimationFrame(() =>
+          document
+            .getElementById('checkout-payment')
+            ?.scrollIntoView({ behavior: 'smooth', block: 'start' }),
+        );
+      }
     } catch (e) {
       setError(e.message);
     } finally {
@@ -143,56 +152,70 @@ function CheckoutContent() {
         <div className="row row--30">
           <div className="col-lg-8">
             <div className="rbt-checkout-wrapper-box next-panel">
+              <h2 className="h5">1. Delivery details</h2>
               <form onSubmit={submit}>
-                <Field
-                  label="Full name"
-                  name="name"
-                  defaultValue={profile.data?.name || ''}
-                  autoComplete="name"
-                />
-                <Field
-                  label="Phone number"
-                  name="phone"
-                  type="tel"
-                  defaultValue={profile.data?.mobile_number || ''}
-                  autoComplete="tel"
-                />
-                <Field label="Delivery address" name="address_id">
-                  <select
-                    id="address_id"
-                    className="rbt-input-field"
-                    value={selection}
-                    onChange={(e) => setSelection(e.target.value)}
-                    disabled={busy}
-                  >
-                    <option value="">Add a new address</option>
-                    {rows.map((a) => (
-                      <option key={a.id} value={a.id}>
-                        {a.label || 'Address'} — {addressText(a)}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {!selection && <AddressFields />}
-                <p>
-                  Complete your test payment with Cashfree. Your order is confirmed
-                  after verification.
-                </p>
-                {error && (
-                  <p role="alert" className="next-error">
-                    {error}
-                  </p>
-                )}
-                <Button
-                  type="submit"
-                  disabled={busy || couponBusy || !gateway.data?.configured}
+                <fieldset
+                  disabled={busy || !!checkoutOrder}
+                  style={{ border: 0, padding: 0 }}
                 >
-                  {busy
-                    ? 'Verifying test payment…'
-                    : 'Continue to Cashfree test payment'}
-                </Button>
+                  <Field
+                    label="Full name"
+                    name="name"
+                    defaultValue={profile.data?.name || ''}
+                    autoComplete="name"
+                  />
+                  <Field
+                    label="Phone number"
+                    name="phone"
+                    type="tel"
+                    defaultValue={profile.data?.mobile_number || ''}
+                    autoComplete="tel"
+                  />
+                  <Field label="Delivery address" name="address_id">
+                    <select
+                      id="address_id"
+                      className="rbt-input-field"
+                      value={selection}
+                      onChange={(e) => setSelection(e.target.value)}
+                      disabled={busy}
+                    >
+                      <option value="">Add a new address</option>
+                      {rows.map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.label || 'Address'} — {addressText(a)}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  {!selection && <AddressFields />}
+                  <p>
+                    Complete your test payment with Cashfree. Your order is confirmed
+                    after verification.
+                  </p>
+                  {error && (
+                    <p role="alert" className="next-error">
+                      {error}
+                    </p>
+                  )}
+                  <Button
+                    type="submit"
+                    disabled={busy || couponBusy || !gateway.data?.configured}
+                  >
+                    {busy
+                      ? 'Verifying test payment…'
+                      : 'Continue to Cashfree test payment'}
+                  </Button>
+                </fieldset>
               </form>
             </div>
+            <CheckoutPayment
+              order={checkoutOrder}
+              configured={!!gateway.data?.configured}
+              onPaid={async (id) => {
+                await refreshCart().catch(() => {});
+                router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
+              }}
+            />
           </div>
           <div className="col-lg-4">
             <OrderSummary items={items} quote={quote} />
@@ -210,14 +233,14 @@ function CheckoutContent() {
                 maxLength={40}
                 autoCapitalize="characters"
                 autoComplete="off"
-                disabled={busy || couponBusy}
+                disabled={busy || couponBusy || !!checkoutOrder}
                 placeholder="Enter coupon code"
               />
               <Button
                 type="submit"
                 small
                 secondary
-                disabled={couponBusy || busy || !coupon.trim()}
+                disabled={couponBusy || busy || !!checkoutOrder || !coupon.trim()}
               >
                 {couponBusy ? 'Checking…' : 'Apply coupon'}
               </Button>
@@ -239,6 +262,7 @@ function CheckoutContent() {
                   </strong>
                   <button
                     type="button"
+                    disabled={busy || !!checkoutOrder}
                     onClick={() => {
                       setQuote(null);
                       setCoupon('');
