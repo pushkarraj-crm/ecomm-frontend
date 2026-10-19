@@ -275,9 +275,7 @@ export default function Product({ productId }) {
                   onChange={(e) => setQuantity(e.target.value)}
                 />
                 <p>
-                  {Number(variant?.stock) > 0
-                    ? `${variant.stock} available`
-                    : 'Currently out of stock'}
+                  {Number(variant?.stock) > 0 ? 'In stock' : 'Currently out of stock'}
                 </p>
                 <Button
                   type="button"
