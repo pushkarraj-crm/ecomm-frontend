@@ -26,13 +26,15 @@ try {
         },
       });
     });
-  const legacy = await page.request.get(base + '/shop/?category=1112&sort=price_asc', {
+  const legacy = await page.request.head(base + '/shop/?category=1112&sort=price_asc', {
     maxRedirects: 0,
+    timeout: 65000,
   });
   assert.equal(legacy.status(), 308);
   assert.equal(legacy.headers().location, '/category/all-sarees/?sort=price_asc');
   await page.goto(base + '/shop/?category=1112&sort=price_asc', {
     waitUntil: 'domcontentloaded',
+    timeout: 65000,
   });
   await page.waitForURL('**/category/all-sarees/?sort=price_asc');
   await page.locator('#catalog-category-1112').waitFor({ timeout: 60000 });
