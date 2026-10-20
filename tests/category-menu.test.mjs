@@ -100,3 +100,26 @@ test('a custom-only catalog retains real category links as its navigation fallba
   assert.equal(navbarCategories(categories)[0].id, 901);
   assert.deepEqual(navbarCategories([]), []);
 });
+
+test('imported Meesho hierarchy uses actual departments and preserves all subcategory IDs', () => {
+  const roots = [
+    'Books',
+    'Women Western',
+    'Men',
+    'Kids',
+    'Home & Kitchen',
+    'Beauty & Health',
+    'Jewellery & Accessories',
+    'Women Ethnic',
+  ].map((name, index) => ({
+    id: index + 100,
+    name,
+    children: [{ id: index + 200, name: 'Existing subcategory' }],
+  }));
+  const navigation = navbarCategories(roots);
+  assert.equal(navigation.length, 7);
+  assert.equal(navigation[0].name, 'Women Ethnic');
+  assert.equal(navigation[1].name, 'Women Western');
+  assert.ok(navigation.every((group) => typeof group.id === 'number'));
+  assert.equal(navigation[0].children[0].id, 207);
+});
