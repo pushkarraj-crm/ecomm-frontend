@@ -4,9 +4,11 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import HorizontalScroll from './horizontal-scroll';
 import { categoryMenuPages, navbarCategories } from '@/lib/category-menu.mjs';
 
-const categoryUrl = (id) => `/shop/?category=${encodeURIComponent(id)}`;
+import { categoryPath, categoryUrl as categoryHref } from '@/lib/categories.mjs';
 export default function CategoryNavbar({ categories = [] }) {
   const navigation = navbarCategories(categories);
+  const categoryUrl = (id) =>
+    categoryHref(categoryPath(categories, id).at(-1) || { id });
   const [active, setActive] = useState(null);
   const [page, setPage] = useState(0);
   const [viewport, setViewport] = useState({

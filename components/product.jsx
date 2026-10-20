@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { categoryUrl } from '@/lib/categories.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -378,7 +379,9 @@ export default function Product({ productId }) {
           <section className="market-related">
             <div className="market-section-heading">
               <h2>You may also like</h2>
-              <Link href={`/shop/?category=${p.category}`}>View all →</Link>
+              <Link href={categoryUrl({ id: p.category, slug: p.category_slug })}>
+                View all →
+              </Link>
             </div>
             <div className="market-product-grid">
               {(related.data?.results || related.data || [])

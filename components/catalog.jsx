@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
+import { useEffect } from 'react';
 import { productUrl } from '@/lib/product-url.mjs';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import {
   catalogQuery,
   itemsOf,
@@ -13,7 +14,12 @@ import { useResource, useStore } from './store-provider';
 import { Empty, ErrorState, Loading, Pager } from './ui';
 import MarketIcon from './market-icon';
 import CategoryFilter from './category-filter';
-import { selectedCategoryIds } from '@/lib/categories.mjs';
+import {
+  selectedCategoryIds,
+  catalogLocation,
+  categoryPath,
+  categoryUrl,
+} from '@/lib/categories.mjs';
 export function ProductCard({ product }) {
   const { wishlist, toggleWish } = useStore();
   const image = productImages(product)[0];
@@ -104,9 +110,14 @@ export default function Catalog({
   home = false,
   title = 'Products for you',
   limit = 24,
+  category: routeCategory = null,
 }) {
-  const query = useSearchParams(),
-    router = useRouter();
+  const searchParams = useSearchParams(),
+    router = useRouter(),
+    pathname = usePathname();
+  const query = new URLSearchParams(searchParams);
+  if (routeCategory && !query.has('category') && !query.has('category_ids'))
+    query.set('category', String(routeCategory.id));
   const page = Math.max(1, Number(query.get('page')) || 1),
     sort = query.get('sort') || 'newest',
     search = home ? '' : query.get('search') || '';
@@ -136,18 +147,40 @@ export default function Catalog({
     public: true,
   });
   const selectedCategories = selectedCategoryIds(query);
+  const categoryTree = itemsOf(categories.data);
+  const selectedPath =
+    selectedCategories.length === 1
+      ? categoryPath(categoryTree, selectedCategories[0])
+      : [];
+  const queryString = query.toString();
+  useEffect(() => {
+    if (home || !categories.data) return;
+    const destination = catalogLocation(
+      itemsOf(categories.data),
+      new URLSearchParams(queryString),
+    );
+    if (
+      destination.startsWith('/category/') &&
+      (pathname.replace(/\/$/, '') !== destination.split('?')[0].replace(/\/$/, '') ||
+        searchParams.has('category') ||
+        searchParams.has('category_ids'))
+    ) {
+      router.replace(destination, { scroll: false });
+    }
+  }, [home, categories.data, queryString, pathname, searchParams, router]);
+
   function changeCategories(ids) {
     const next = new URLSearchParams(query);
     next.delete('category');
     next.delete('category_ids');
     if (ids.length) next.set('category_ids', ids.join(','));
     next.set('page', '1');
-    router.push('/shop/?' + next);
+    router.push(catalogLocation(categoryTree, next));
   }
   function change(values) {
     const next = new URLSearchParams(query);
     for (const [k, v] of Object.entries(values)) next.set(k, String(v));
-    router.push('/shop/?' + next);
+    router.push(catalogLocation(categoryTree, next));
   }
   function applyFilters(e) {
     e.preventDefault();
@@ -155,14 +188,37 @@ export default function Catalog({
     for (const [key, value] of new FormData(e.currentTarget))
       if (String(value).trim()) next.set(key, String(value));
     next.set('page', '1');
-    router.push('/shop/?' + next);
+    router.push(catalogLocation(categoryTree, next));
   }
   return (
     <section className={`market-catalog ${home ? 'is-home' : ''}`}>
       <div className="container">
+        {!home && selectedPath.length > 0 && (
+          <nav className="market-category-breadcrumb" aria-label="Category breadcrumb">
+            <Link href="/">Home</Link>
+            <span aria-hidden="true">/</span>
+            {selectedPath.map((category, index) => (
+              <span key={category.id}>
+                <Link
+                  href={categoryUrl(category)}
+                  aria-current={index === selectedPath.length - 1 ? 'page' : undefined}
+                >
+                  {category.name}
+                </Link>
+                {index < selectedPath.length - 1 && <span aria-hidden="true"> / </span>}
+              </span>
+            ))}
+          </nav>
+        )}
         <div className="market-section-heading">
           <h2>
-            {home ? title : search ? `Results for “${search}”` : 'Products for you'}
+            {home
+              ? title
+              : search
+                ? `Results for “${search}”`
+                : selectedPath.at(-1)?.name ||
+                  routeCategory?.name ||
+                  'Products for you'}
           </h2>
           {!home && (
             <label className="market-sort">

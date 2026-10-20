@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { request, itemsOf, money, lowestPrice } from '@/lib/api.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
-import { categorySuggestions } from '@/lib/categories.mjs';
+import { categorySuggestions, categoryUrl } from '@/lib/categories.mjs';
 import MarketIcon from './market-icon';
 export default function SearchSuggestions({ categories = [] }) {
   const [value, setValue] = useState(''),
@@ -96,7 +96,7 @@ export default function SearchSuggestions({ categories = [] }) {
                 {categoryOptions.map((category) => (
                   <Link
                     key={category.id}
-                    href={'/shop/?category=' + encodeURIComponent(category.id)}
+                    href={categoryUrl(category)}
                     onClick={() => setOpen(false)}
                   >
                     <span className="market-search-category">

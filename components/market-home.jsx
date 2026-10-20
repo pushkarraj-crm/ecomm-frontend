@@ -1,4 +1,5 @@
 'use client';
+import { categoryUrl } from '@/lib/categories.mjs';
 import Link from 'next/link';
 import { itemsOf } from '@/lib/api.mjs';
 import { orderedCategories } from '@/lib/categories.mjs';
@@ -56,7 +57,7 @@ export default function MarketHome() {
               <Link
                 className={`storefront-category tone-${index % 4}`}
                 key={category.id}
-                href={`/shop/?category=${category.id}`}
+                href={categoryUrl(category)}
               >
                 <CategoryArt name={category.name} />
                 <strong>{category.name}</strong>

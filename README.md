@@ -77,3 +77,9 @@ Homepage slides are managed in the separate super-admin dashboard under Homepage
 The slider supports arrows, slide indicators and pause/play. It pauses during mouse hover and manual navigation and respects reduced-motion settings. A local editorial banner remains available if no usable published slide is returned. Artwork prompts are recorded in `docs/homepage-art.md`.
 
 `scripts/check-banner-slider.mjs` verifies the live controls and responsive layout using an isolated Playwright installation specified by `PLAYWRIGHT_MODULE`. Set `STOREFRONT_URL` for the site under test. `STOREFRONT_LOCAL_PROXY=1` is only for local visual checks against the hosted read-only public API.
+
+## Category URLs and scrolling
+
+Product categories use stable backend slugs, for example `/category/all-sarees/`. Existing `/shop/?category=1112` links permanently redirect to the readable category URL while preserving filters and sorting. New categories resolve at runtime; changing a category name does not change its saved URL. Category pages include canonical metadata, breadcrumbs, and a real 404 for unknown slugs. Category filter scrolling passes to the document at either boundary.
+
+Run `scripts/check-category-page.mjs` with the same Playwright environment as the other browser checks to verify redirects, selection, sorting, scroll chaining and responsive layout.

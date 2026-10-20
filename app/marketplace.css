@@ -2858,7 +2858,7 @@ html[data-theme='dark'] .market-search-suggestions .market-search-all-categories
   scrollbar-width: thin;
   scrollbar-color: #d9d0e0 transparent;
   padding-right: 7px;
-  overscroll-behavior: contain;
+  overscroll-behavior-y: auto;
 }
 .market-category-filter-scroll ul {
   list-style: none;
@@ -3378,4 +3378,28 @@ html[data-theme='dark'] .market-category-filter-row:has(input:checked) > label {
   .payu-card-row label:last-child {
     grid-column: 1/-1;
   }
+}
+
+.market-category-breadcrumb {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 18px;
+  font-size: 14px;
+  color: var(--store-muted, #71657a);
+}
+.market-category-breadcrumb a {
+  color: var(--store-accent, #732d8a);
+}
+.market-category-breadcrumb [aria-current='page'] {
+  color: inherit;
+}
+
+.market-category-filter-row > label::before,
+.market-category-filter-row > label::after {
+  display: none !important;
+}
+.market-category-filter-row > label {
+  padding-left: 0 !important;
 }

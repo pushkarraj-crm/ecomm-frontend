@@ -4,6 +4,9 @@ import './globals.css';
 import './marketplace.css';
 import './storefront.css';
 export const metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app',
+  ),
   title: { default: 'Unimart | Online Shopping', template: '%s | Unimart' },
   description:
     'Shop the latest products at Unimart. Manage your cart, delivery addresses and orders with secure checkout.',

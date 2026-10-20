@@ -2,13 +2,18 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { itemsOf } from '@/lib/api.mjs';
-import { orderedCategories, categoryPath, matchesCategory } from '@/lib/categories.mjs';
+import {
+  orderedCategories,
+  categoryPath,
+  matchesCategory,
+  categoryUrl,
+} from '@/lib/categories.mjs';
 import { useResource } from './store-provider';
 import { Empty, ErrorState, Loading } from './ui';
 import CategoryArt from './category-art';
 const directoryUrl = (id) =>
   '/home/categories' + (id ? '?category=' + encodeURIComponent(id) : '');
-const shopUrl = (id) => '/shop/?category=' + encodeURIComponent(id);
+const shopUrl = categoryUrl;
 export default function CategoryDirectory() {
   const resource = useResource('/products/categories/', { public: true }),
     query = useSearchParams(),
@@ -50,7 +55,7 @@ export default function CategoryDirectory() {
           </div>
           <Link
             className="market-outline-button"
-            href={selected ? shopUrl(selected.id) : '/shop/'}
+            href={selected ? shopUrl(selected) : '/shop/'}
           >
             {selected ? 'Shop all ' + selected.name : 'Shop all products'}{' '}
             <span aria-hidden="true">→</span>
@@ -85,7 +90,7 @@ export default function CategoryDirectory() {
                       href={
                         category.children?.length
                           ? directoryUrl(category.id)
-                          : shopUrl(category.id)
+                          : shopUrl(category)
                       }
                     >
                       <span className="market-directory-art">
@@ -126,7 +131,7 @@ export default function CategoryDirectory() {
                               href={
                                 leaf.children?.length
                                   ? directoryUrl(leaf.id)
-                                  : shopUrl(leaf.id)
+                                  : shopUrl(leaf)
                               }
                             >
                               {leaf.name}
@@ -141,7 +146,7 @@ export default function CategoryDirectory() {
               <div className="market-directory-leaf">
                 <CategoryArt name={selected.name} />
                 <h2>Explore {selected.name}</h2>
-                <Link className="market-shop-button" href={shopUrl(selected.id)}>
+                <Link className="market-shop-button" href={shopUrl(selected)}>
                   View products →
                 </Link>
               </div>
