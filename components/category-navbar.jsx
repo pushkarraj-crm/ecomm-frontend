@@ -68,25 +68,27 @@ export default function CategoryNavbar({ categories = [] }) {
       }}
     >
       <div className="market-mega-tabs">
-        {orderedCategories(categories).map((category) => (
-          <button
-            key={category.id}
-            type="button"
-            className={active === String(category.id) ? 'is-active' : ''}
-            aria-expanded={active === String(category.id)}
-            aria-controls="market-category-panel"
-            onPointerEnter={(event) => openOnHover(event, category.id)}
-            onPointerLeave={cancelHover}
-            onClick={() => {
-              cancelHover();
-              setActive((value) =>
-                value === String(category.id) ? null : String(category.id),
-              );
-            }}
-          >
-            {category.name}
-          </button>
-        ))}
+        {orderedCategories(categories)
+          .slice(0, 7)
+          .map((category) => (
+            <button
+              key={category.id}
+              type="button"
+              className={active === String(category.id) ? 'is-active' : ''}
+              aria-expanded={active === String(category.id)}
+              aria-controls="market-category-panel"
+              onPointerEnter={(event) => openOnHover(event, category.id)}
+              onPointerLeave={cancelHover}
+              onClick={() => {
+                cancelHover();
+                setActive((value) =>
+                  value === String(category.id) ? null : String(category.id),
+                );
+              }}
+            >
+              {category.name}
+            </button>
+          ))}
         <Link href="/home/categories" onPointerEnter={closeMenu}>
           View all
         </Link>
