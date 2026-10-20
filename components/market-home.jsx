@@ -8,6 +8,7 @@ import { Loading, ErrorState, Empty } from './ui';
 import MarketIcon from './market-icon';
 import CategoryArt from './category-art';
 import HorizontalScroll from './horizontal-scroll';
+import HeroSlider from './hero-slider';
 
 export default function MarketHome() {
   const categories = useResource('/products/categories/', { public: true });
@@ -19,32 +20,7 @@ export default function MarketHome() {
   const moreProducts = catalog.slice(8);
   return (
     <div className="storefront-home">
-      <section className="storefront-hero storefront-container">
-        <div className="storefront-hero-copy">
-          <p className="storefront-eyebrow">A little discovery. A lot to love.</p>
-          <h1>
-            Everyday finds.
-            <br />
-            Extraordinary value.
-          </h1>
-          <p>
-            Style for you. Essentials for your home.
-            <br />
-            Something new for every day.
-          </p>
-          <Link href="/shop/" className="storefront-primary-link">
-            Shop now <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-        <img
-          className="storefront-hero-image"
-          src="/images/everyday-finds-hero.webp"
-          alt="Clothing, a woven bag, headphones and home essentials arranged on lavender platforms"
-          width="1536"
-          height="1024"
-          fetchPriority="high"
-        />
-      </section>
+      <HeroSlider />
       <div className="storefront-values storefront-container">
         <span>
           <MarketIcon name="layers" /> Everyday discoveries

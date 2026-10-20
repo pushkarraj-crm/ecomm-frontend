@@ -818,3 +818,97 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
     width: calc(100% - 32px);
   }
 }
+
+.storefront-banner-slider {
+  position: relative;
+}
+.storefront-banner-slider .storefront-hero {
+  min-height: 440px;
+}
+.storefront-banner-slider h1,
+.storefront-banner-slider .storefront-hero-copy > p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.storefront-banner-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding-top: 12px;
+}
+.storefront-banner-controls > button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 1px solid var(--store-border);
+  border-radius: 50%;
+  background: var(--store-surface);
+  color: var(--store-accent);
+  font-size: 25px;
+  line-height: 1;
+  cursor: pointer;
+}
+.storefront-banner-controls .storefront-banner-play {
+  width: auto;
+  padding: 0 14px;
+  border-radius: 20px;
+  font-size: 13px;
+}
+.storefront-banner-dots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0;
+}
+.storefront-banner-dots button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.storefront-banner-dots span {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--store-muted);
+  opacity: 0.4;
+}
+.storefront-banner-dots [aria-current='true'] span {
+  width: 22px;
+  border-radius: 6px;
+  background: var(--store-accent);
+  opacity: 1;
+}
+@media (max-width: 767px) {
+  .storefront-banner-slider .storefront-hero {
+    min-height: 0;
+  }
+  .storefront-banner-slider .storefront-hero-copy {
+    min-height: 320px;
+  }
+  .storefront-banner-slider h1 {
+    font-size: 32px;
+  }
+  .storefront-banner-controls {
+    gap: 4px;
+  }
+  .storefront-banner-dots button {
+    width: 22px;
+  }
+  .storefront-banner-dots [aria-current='true'] span {
+    width: 16px;
+  }
+}
+
+.storefront-banner-controls {
+  flex-wrap: wrap;
+}

@@ -69,3 +69,11 @@ To update template sections, edit the original HTML in the parent directory and 
 ## Product URLs
 
 Product links use the backend's stored slug and stable ID, for example `/demo-desk-lamp/dp/5/`. Legacy `/product-single-default/?product_id=5` links and stale name segments redirect in the browser after loading the product. Sign-in return links use the canonical product path. The public catalog and detail API now expose `slug`. Vercel resolves product paths at runtime, so publishing new products or changing a slug does not require a frontend rebuild.
+
+## Homepage banner slider
+
+Homepage slides are managed in the separate super-admin dashboard under Homepage banners. The storefront reads `/api/products/store-content/` and shows the active `hero_slides` in display order, up to 12. Slides support artwork, headline, supporting text, image description, button text and an internal website destination. Updates appear after refresh without a storefront deployment.
+
+The slider supports arrows, slide indicators and pause/play. It pauses during mouse hover and manual navigation and respects reduced-motion settings. A local editorial banner remains available if no usable published slide is returned. Artwork prompts are recorded in `docs/homepage-art.md`.
+
+`scripts/check-banner-slider.mjs` verifies the live controls and responsive layout using an isolated Playwright installation specified by `PLAYWRIGHT_MODULE`. Set `STOREFRONT_URL` for the site under test. `STOREFRONT_LOCAL_PROXY=1` is only for local visual checks against the hosted read-only public API.
