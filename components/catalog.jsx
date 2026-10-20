@@ -25,80 +25,81 @@ export function ProductCard({ product }) {
       (v) => Number(v.price) === Number(price) && Number(v.stock) > 0,
     ) || (product.variants || []).find((v) => Number(v.price) === Number(price));
   const original = Number(pricedVariant?.original_price);
+  const inStock = (product.variants || []).some((variant) => Number(variant.stock) > 0);
   return (
-    <article className="rbt-card rbt-product-card has-hover-box-shadow h-100">
-      <div className="inner">
-        <div className="rbt-card-img rbt-bg-color-default next-product-image">
-          <Link href={url}>
-            {image ? (
-              <img
-                src={image}
-                alt={product.name}
-                loading="lazy"
-                decoding="async"
-                width="340"
-                height="300"
-              />
-            ) : (
-              <span className="next-image-placeholder">Image unavailable</span>
-            )}
-          </Link>
-          <div className="rbt-quick-btn-grp bottom-right--position">
-            <button
-              className={`rbt-quick-btn ${saved ? 'next-saved' : ''}`}
-              aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
-              aria-pressed={saved}
-              onClick={() => toggleWish(product.id)}
-            >
-              <MarketIcon name="heart" size={18} />
-            </button>
-          </div>
-        </div>
-        <div className="rbt-card-body">
-          <h3 className="rbt-card-title h6">
-            <Link href={url}>{product.name}</Link>
-          </h3>
-          <div className="pricing-part">
-            <span className="price-text">
-              {price == null ? 'Price unavailable' : money(price)}
-            </span>
-            {original > Number(price) && (
-              <>
-                <del className="market-original-price">{money(original)}</del>
-                <span className="market-discount">
-                  {Math.round((1 - Number(price) / original) * 100)}% off
-                </span>
-              </>
-            )}
-          </div>
-          <div className="market-card-meta">
-            {product.average_rating != null ? (
-              <span className="market-rating">
-                {Number(product.average_rating).toFixed(1)} ★{' '}
-                <small>({product.review_count})</small>
-              </span>
-            ) : (
-              <span>No reviews yet</span>
-            )}
-          </div>
-          {product.seller?.store_name && (
-            <p className="market-card-seller">{product.seller.store_name}</p>
+    <article className="store-product">
+      <div className="store-product-media">
+        <Link href={url} aria-label={`View ${product.name}`}>
+          {image ? (
+            <img
+              src={image}
+              alt={product.name}
+              loading="lazy"
+              decoding="async"
+              width="340"
+              height="340"
+            />
+          ) : (
+            <span className="next-image-placeholder">Image unavailable</span>
           )}
-          <p className="next-stock">
-            {(product.variants || []).some((v) => Number(v.stock) > 0)
-              ? 'In stock'
-              : 'Out of stock'}
-          </p>
-          <div className="prd-btn-grp">
-            <Link className="rbt-btn rbt-btn-border rbt-btn-sm d-block" href={url}>
-              Choose options
-            </Link>
-          </div>
+        </Link>
+        <button
+          type="button"
+          className="store-product-wish"
+          aria-label={
+            saved
+              ? `Remove ${product.name} from wishlist`
+              : `Save ${product.name} to wishlist`
+          }
+          aria-pressed={saved}
+          onClick={() => toggleWish(product.id)}
+        >
+          <MarketIcon name="heart" size={20} />
+        </button>
+      </div>
+      <div className="store-product-body">
+        <h3>
+          <Link href={url}>{product.name}</Link>
+        </h3>
+        <div className="store-product-price">
+          <strong>{price == null ? 'Price unavailable' : money(price)}</strong>
+          {price != null && original > Number(price) && (
+            <>
+              <del>{money(original)}</del>
+              <span>{Math.round((1 - Number(price) / original) * 100)}% off</span>
+            </>
+          )}
         </div>
+        {Number(product.review_count) > 0 && product.average_rating != null && (
+          <span className="store-product-rating">
+            {Number(product.average_rating).toFixed(1)} ★{' '}
+            <span>({product.review_count})</span>
+          </span>
+        )}
+        {product.seller?.store_name && (
+          <p className="store-product-seller">
+            Sold by{' '}
+            {product.seller.id ? (
+              <Link href={`/shop/?seller=${product.seller.id}`}>
+                {product.seller.store_name}
+              </Link>
+            ) : (
+              product.seller.store_name
+            )}
+          </p>
+        )}
+        <p className={`store-product-stock${inStock ? ' is-available' : ''}`}>
+          {inStock ? 'In stock' : 'Out of stock'}
+        </p>
+        <Link className="store-product-action" href={url}>
+          {inStock ? 'Choose options' : 'View product'}{' '}
+          <span aria-hidden="true">→</span>
+        </Link>
       </div>
     </article>
   );
 }
+
 export default function Catalog({
   home = false,
   title = 'Products for you',

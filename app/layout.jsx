@@ -2,6 +2,7 @@ import { StoreProvider } from '@/components/store-provider';
 import Header from '@/components/header';
 import './globals.css';
 import './marketplace.css';
+import './storefront.css';
 export const metadata = {
   title: { default: 'Unimart | Online Shopping', template: '%s | Unimart' },
   description:

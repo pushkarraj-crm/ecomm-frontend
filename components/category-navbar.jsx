@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import HorizontalScroll from './horizontal-scroll';
 import { categoryMenuPages, navbarCategories } from '@/lib/category-menu.mjs';
 
 const categoryUrl = (id) => `/shop/?category=${encodeURIComponent(id)}`;
@@ -104,7 +105,7 @@ export default function CategoryNavbar({ categories = [] }) {
         if (event.target.closest('a')) closeMenu();
       }}
     >
-      <div className="market-mega-tabs">
+      <HorizontalScroll label="navigation categories" trackClassName="market-mega-tabs">
         {navigation.map((category) => (
           <button
             key={category.id}
@@ -128,7 +129,7 @@ export default function CategoryNavbar({ categories = [] }) {
         <Link href="/home/categories" onPointerEnter={closeMenu}>
           View all
         </Link>
-      </div>
+      </HorizontalScroll>
       {selected && (
         <div
           id="market-category-panel"

@@ -47,15 +47,20 @@ export default function Header() {
     >
       <div className="market-header-main">
         <Link href="/" className="market-wordmark" aria-label="Unimart home">
-          unimart<span>everyday, for you</span>
+          <strong>unimart</strong>
+          <span>everyday, for you</span>
         </Link>
         <SearchSuggestions categories={itemsOf(categories.data)} />
         <div className="market-header-actions">
           <a
             className="market-seller-login"
             href="https://d2c-seller-dashboard.vercel.app/login"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Seller login (opens in a new tab)"
           >
-            Seller login
+            <MarketIcon name="store" size={18} /> Seller login{' '}
+            <span aria-hidden="true">↗</span>
           </a>
           <ThemeToggle />
           <ProfileMenu key={session?.email || 'guest'} />
@@ -78,7 +83,6 @@ export default function Header() {
       </div>
       <div className="market-location-row">
         <DeliveryCheck compact />
-        <span>Discover more. Shop independent sellers.</span>
       </div>
       <CategoryNavbar categories={itemsOf(categories.data)} />
     </header>
