@@ -1,11 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { orderedCategories } from '@/lib/categories.mjs';
-import { categoryMenuPages } from '@/lib/category-menu.mjs';
+import { categoryMenuPages, navbarCategories } from '@/lib/category-menu.mjs';
 
 const categoryUrl = (id) => `/shop/?category=${encodeURIComponent(id)}`;
 export default function CategoryNavbar({ categories = [] }) {
+  const navigation = navbarCategories(categories);
   const [active, setActive] = useState(null);
   const [page, setPage] = useState(0);
   const [viewport, setViewport] = useState({
@@ -70,8 +70,8 @@ export default function CategoryNavbar({ categories = [] }) {
       );
       const overlay = available < 240;
       setViewport({
-        width: overlay ? window.innerWidth - 16 : rect.width,
-        height: overlay ? screenHeight - 16 : available,
+        width: overlay ? window.innerWidth - 16 : Math.min(rect.width, 1120),
+        height: Math.min(420, overlay ? screenHeight - 16 : available),
         overlay,
       });
       setPage(0);
@@ -86,7 +86,7 @@ export default function CategoryNavbar({ categories = [] }) {
       window.removeEventListener('scroll', closeMenu);
     };
   }, [active, closeMenu]);
-  const selected = categories.find((category) => String(category.id) === active);
+  const selected = navigation.find((category) => String(category.id) === active);
   const groups = selected?.children?.length
     ? selected.children
     : selected
@@ -105,27 +105,26 @@ export default function CategoryNavbar({ categories = [] }) {
       }}
     >
       <div className="market-mega-tabs">
-        {orderedCategories(categories)
-          .slice(0, 7)
-          .map((category) => (
-            <button
-              key={category.id}
-              type="button"
-              className={active === String(category.id) ? 'is-active' : ''}
-              aria-expanded={active === String(category.id)}
-              aria-controls="market-category-panel"
-              onPointerEnter={(event) => openOnHover(event, category.id)}
-              onPointerLeave={cancelHover}
-              onClick={() => {
-                cancelHover();
-                setActive((value) =>
-                  value === String(category.id) ? null : String(category.id),
-                );
-              }}
-            >
-              {category.name}
-            </button>
-          ))}
+        {navigation.map((category) => (
+          <button
+            key={category.id}
+            type="button"
+            title={category.name}
+            className={active === String(category.id) ? 'is-active' : ''}
+            aria-expanded={active === String(category.id)}
+            aria-controls="market-category-panel"
+            onPointerEnter={(event) => openOnHover(event, category.id)}
+            onPointerLeave={cancelHover}
+            onClick={() => {
+              cancelHover();
+              setActive((value) =>
+                value === String(category.id) ? null : String(category.id),
+              );
+            }}
+          >
+            {category.name}
+          </button>
+        ))}
         <Link href="/home/categories" onPointerEnter={closeMenu}>
           View all
         </Link>
@@ -138,7 +137,7 @@ export default function CategoryNavbar({ categories = [] }) {
           aria-label={`${selected.name} categories`}
         >
           <div className="market-mega-panel-heading">
-            <Link href={categoryUrl(selected.id)}>
+            <Link href={selected.href || categoryUrl(selected.id)}>
               Shop all {selected.name} <span aria-hidden="true">→</span>
             </Link>
             <button type="button" onClick={closeMenu} aria-label="Close categories">
