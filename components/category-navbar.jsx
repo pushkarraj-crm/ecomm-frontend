@@ -150,7 +150,6 @@ export default function CategoryNavbar({ categories = [] }) {
                 <h2>
                   <Link href={categoryUrl(group.id)} title={group.name}>
                     {group.name}
-                    {group.continued ? ' (continued)' : ''}
                   </Link>
                 </h2>
                 <div className="market-mega-pills">
