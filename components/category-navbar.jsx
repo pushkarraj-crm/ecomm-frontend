@@ -1,11 +1,18 @@
 'use client';
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { orderedCategories } from '@/lib/categories.mjs';
+import { categoryMenuPages } from '@/lib/category-menu.mjs';
 
 const categoryUrl = (id) => `/shop/?category=${encodeURIComponent(id)}`;
 export default function CategoryNavbar({ categories = [] }) {
   const [active, setActive] = useState(null);
+  const [page, setPage] = useState(0);
+  const [viewport, setViewport] = useState({
+    width: 1024,
+    height: 420,
+    overlay: false,
+  });
   const nav = useRef(null),
     hoverTimer = useRef(null);
   const cancelHover = useCallback(() => {
@@ -51,12 +58,42 @@ export default function CategoryNavbar({ categories = [] }) {
       window.removeEventListener('blur', closeMenu);
     };
   }, [cancelHover, closeMenu]);
+  useLayoutEffect(() => {
+    if (!active) return;
+    setPage(0);
+    function measure() {
+      const rect = nav.current.getBoundingClientRect();
+      const visual = window.visualViewport;
+      const screenHeight = visual?.height || window.innerHeight;
+      const available = Math.floor(
+        screenHeight + (visual?.offsetTop || 0) - rect.bottom - 12,
+      );
+      const overlay = available < 240;
+      setViewport({
+        width: overlay ? window.innerWidth - 16 : rect.width,
+        height: overlay ? screenHeight - 16 : available,
+        overlay,
+      });
+      setPage(0);
+    }
+    measure();
+    window.addEventListener('resize', measure);
+    window.visualViewport?.addEventListener('resize', measure);
+    window.addEventListener('scroll', closeMenu, { passive: true });
+    return () => {
+      window.removeEventListener('resize', measure);
+      window.visualViewport?.removeEventListener('resize', measure);
+      window.removeEventListener('scroll', closeMenu);
+    };
+  }, [active, closeMenu]);
   const selected = categories.find((category) => String(category.id) === active);
   const groups = selected?.children?.length
     ? selected.children
     : selected
       ? [selected]
       : [];
+  const menu = categoryMenuPages(groups, viewport.width, viewport.height);
+  const visiblePage = Math.min(page, Math.max(0, menu.pages.length - 1));
   return (
     <nav
       className="market-mega-nav"
@@ -96,7 +133,8 @@ export default function CategoryNavbar({ categories = [] }) {
       {selected && (
         <div
           id="market-category-panel"
-          className="market-mega-panel"
+          className={`market-mega-panel${viewport.overlay ? ' is-viewport-overlay' : ''}`}
+          style={{ '--menu-columns': menu.columns, maxHeight: viewport.height }}
           aria-label={`${selected.name} categories`}
         >
           <div className="market-mega-panel-heading">
@@ -108,24 +146,49 @@ export default function CategoryNavbar({ categories = [] }) {
             </button>
           </div>
           <div className="market-mega-columns">
-            {groups.map((group) => (
-              <section className="market-mega-column" key={group.id}>
+            {(menu.pages[visiblePage] || []).map((group) => (
+              <section className="market-mega-column" key={group.key}>
                 <h2>
-                  <Link href={categoryUrl(group.id)}>{group.name}</Link>
+                  <Link href={categoryUrl(group.id)} title={group.name}>
+                    {group.name}
+                    {group.continued ? ' (continued)' : ''}
+                  </Link>
                 </h2>
                 <div className="market-mega-pills">
-                  {(group.children?.length
-                    ? group.children
-                    : [{ id: group.id, name: `Shop all ${group.name}` }]
-                  ).map((child) => (
-                    <Link key={child.id} href={categoryUrl(child.id)}>
-                      {child.name}
+                  {group.links.map((child) => (
+                    <Link
+                      key={child.id}
+                      href={categoryUrl(child.id)}
+                      title={child.name}
+                    >
+                      <span>{child.name}</span>
                     </Link>
                   ))}
                 </div>
               </section>
             ))}
           </div>
+          {menu.pages.length > 1 && (
+            <div className="market-mega-pagination" aria-label="Category pages">
+              <button
+                type="button"
+                disabled={visiblePage === 0}
+                onClick={() => setPage(visiblePage - 1)}
+              >
+                ← Previous
+              </button>
+              <span role="status" aria-live="polite">
+                {visiblePage + 1} / {menu.pages.length}
+              </span>
+              <button
+                type="button"
+                disabled={visiblePage === menu.pages.length - 1}
+                onClick={() => setPage(visiblePage + 1)}
+              >
+                Next →
+              </button>
+            </div>
+          )}
         </div>
       )}
     </nav>

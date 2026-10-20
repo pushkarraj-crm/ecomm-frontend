@@ -2312,19 +2312,25 @@ html[data-theme='dark'] .market-order-timeline li.is-complete:before {
   right: 0;
   z-index: 55;
   background: #fff;
-  padding: 12px 16px 20px;
+  padding: 10px 12px;
+  box-sizing: border-box;
   box-shadow: 0 14px 26px #29123220;
-  border-bottom: 1px solid #e3dce8;
-  max-height: min(620px, 75vh);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  border: 1px solid #e3dce8;
+  border-radius: 0 0 12px 12px;
+}
+.market-mega-panel.is-viewport-overlay {
+  position: fixed;
+  inset: 8px 8px auto;
+  border-radius: 12px;
 }
 .market-mega-panel-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4px 12px;
-  font-size: 14px;
+  gap: 12px;
+  min-height: 34px;
+  margin-bottom: 8px;
+  font-size: 13px;
   color: #6b267d;
 }
 .market-mega-panel-heading > a {
@@ -2335,61 +2341,88 @@ html[data-theme='dark'] .market-order-timeline li.is-complete:before {
   border: 0;
   background: transparent;
   color: inherit;
-  font-size: 26px;
-  line-height: 1;
-  padding: 4px 8px;
+  font-size: 24px;
+  padding: 0 8px;
   cursor: pointer;
 }
 .market-mega-columns {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  grid-template-columns: repeat(var(--menu-columns, 4), minmax(0, 1fr));
+  gap: 6px;
   align-items: stretch;
 }
 .market-mega-column {
-  padding: 20px 16px 30px;
+  padding: 8px;
   background: #f8f5fa;
-  min-height: 320px;
+  min-width: 0;
+  border-radius: 6px;
 }
 .market-mega-column:nth-child(odd) {
   background: #eee8f3;
 }
 .market-mega-column h2 {
-  font-size: 19px;
-  font-weight: 500;
-  line-height: 1.4;
-  margin: 0 0 18px;
+  height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  margin: 0 0 4px;
 }
 .market-mega-column h2 > a {
   color: #6b267d;
   text-decoration: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
 }
 .market-mega-pills {
-  display: flex;
-  align-items: flex-start;
-  align-content: flex-start;
-  flex-wrap: wrap;
-  gap: 9px 7px;
+  display: grid;
+  gap: 0;
 }
 .market-mega-pills > a {
-  display: inline-block;
-  max-width: 100%;
-  padding: 9px 16px;
-  border: 1px solid #dacfe2;
-  border-radius: 30px;
-  background: #e9e1ef;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 2px 4px;
   color: #51385d;
-  font-size: 15px;
-  line-height: 1.4;
+  font-size: 12px;
+  line-height: 14px;
   text-decoration: none;
   overflow-wrap: anywhere;
-  transition:
-    background 0.15s,
-    border-color 0.15s;
+  border-radius: 4px;
+}
+.market-mega-pills > a > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .market-mega-pills > a:hover {
   background: #6b267d;
-  border-color: #6b267d;
   color: #fff;
+}
+.market-mega-pagination {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 16px;
+  padding-top: 8px;
+  font-size: 12px;
+}
+.market-mega-pagination button {
+  min-height: 30px;
+  border: 1px solid #dacfe2;
+  border-radius: 5px;
+  padding: 4px 10px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.market-mega-pagination button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 html[data-theme='dark'] .market-mega-nav {
   border-color: #44364d;
@@ -2410,7 +2443,7 @@ html[data-theme='dark'] .market-mega-tabs > button.is-active {
   color: #d69ee8;
 }
 html[data-theme='dark'] .market-mega-pills > a {
-  background: #40314b;
+  background: transparent;
   color: #efdef5;
   border-color: #65506f;
 }
@@ -2427,24 +2460,6 @@ html[data-theme='dark'] .market-mega-pills > a:hover {
   .market-mega-tabs > a {
     font-size: 13px;
     min-height: 46px;
-  }
-  .market-mega-panel {
-    padding: 10px 8px;
-    max-height: 65vh;
-  }
-  .market-mega-columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .market-mega-column {
-    padding: 16px 12px;
-    min-height: 180px;
-  }
-  .market-mega-column h2 {
-    font-size: 16px;
-  }
-  .market-mega-pills > a {
-    font-size: 12px;
-    padding: 8px 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
