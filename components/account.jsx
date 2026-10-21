@@ -213,7 +213,7 @@ function OrdersContent() {
           itemsOf(resource.data).map((o) => (
             <article className="next-panel mb--24" key={o.id}>
               <div className="d-flex justify-content-between flex-wrap">
-                <h2 className="h5">Order #{o.id}</h2>
+                <h2 className="h5">Order {o.order_number || o.id}</h2>
                 <span className="rbt-badge">
                   {o.payment_method === 'cod' && o.payment_status !== 'paid'
                     ? 'COD — Collect on delivery'

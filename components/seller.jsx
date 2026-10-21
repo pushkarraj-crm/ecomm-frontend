@@ -138,7 +138,9 @@ function SellerContent() {
               {tab === 'orders' &&
                 rows.map((order) => (
                   <article className="next-panel mb--16" key={order.id}>
-                    <h2 className="h5">Order #{order.id}</h2>
+                    <h2 className="h5">
+                      Order {order.order_number || order.order_id || order.id}
+                    </h2>
                     <p>
                       {order.customer_name || order.name} · {money(order.total_amount)}{' '}
                       · {order.order_status || ''}

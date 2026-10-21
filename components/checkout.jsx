@@ -427,10 +427,19 @@ export default function Checkout() {
 }
 export function ThankYou() {
   const query = useSearchParams();
+  const [reference, setReference] = useState('');
   const [verified, setVerified] = useState(false);
   const cod = query.get('payment_method') === 'cod';
   const id = query.get('order_id');
   useEffect(() => {
+    try {
+      const saved = JSON.parse(
+        sessionStorage.getItem('marketplace_order_reference') || 'null',
+      );
+      setReference(saved?.id === id ? saved.number : '');
+    } catch {
+      setReference('');
+    }
     setVerified(
       !!id &&
         sessionStorage.getItem(
@@ -448,8 +457,8 @@ export function ThankYou() {
           <p>
             {verified
               ? cod
-                ? `Your Cash on Delivery order #${id} is placed. Please pay on delivery.`
-                : `Payment for order #${id} has been verified.`
+                ? `Your Cash on Delivery order${reference ? ' ' + reference : ''} is placed. Please pay on delivery.`
+                : `Payment for your order${reference ? ' ' + reference : ''} has been verified.`
               : 'Open My orders for the latest payment and delivery status.'}
           </p>
           <Link className="rbt-btn" href="/my-order-history/">
