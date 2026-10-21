@@ -22,7 +22,7 @@ export default function Auth({ mode = 'login', seller = false }) {
     setBusy(true);
     setError('');
     const data = Object.fromEntries(new FormData(e.currentTarget));
-    data.email = data.email?.trim();
+    data.email = data.email?.trim().toLowerCase();
     try {
       if (reset) {
         await request(tokenReset ? '/auth/reset-password/' : '/auth/forgot-password/', {
@@ -67,8 +67,7 @@ export default function Auth({ mode = 'login', seller = false }) {
         );
       } catch (e) {
         if (register) {
-          notify('Your account was created. Please sign in.');
-          router.push('/signin/');
+          setMessage('Registration processed. Sign in with your account password. If this email was already registered, use the original password or reset it—signing up again does not change an existing password.');
           return;
         }
         throw e;
@@ -121,6 +120,7 @@ export default function Auth({ mode = 'login', seller = false }) {
               <Link className="rbt-btn" href="/signin/">
                 Sign in
               </Link>
+              {register && <p><Link href="/reset-password/">Forgot your existing password?</Link></p>}
             </div>
           ) : (
             <form onSubmit={submit}>
