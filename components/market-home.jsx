@@ -50,6 +50,7 @@ export default function MarketHome() {
         ) : (
           <HorizontalScroll
             label="categories"
+            autoPlayInterval={2000}
             className="storefront-category-slider"
             trackClassName="storefront-category-track"
           >

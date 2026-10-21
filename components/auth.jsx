@@ -67,7 +67,9 @@ export default function Auth({ mode = 'login', seller = false }) {
         );
       } catch (e) {
         if (register) {
-          setMessage('Registration processed. Sign in with your account password. If this email was already registered, use the original password or reset it—signing up again does not change an existing password.');
+          setMessage(
+            'Registration processed. Sign in with your account password. If this email was already registered, use the original password or reset it—signing up again does not change an existing password.',
+          );
           return;
         }
         throw e;
@@ -120,7 +122,11 @@ export default function Auth({ mode = 'login', seller = false }) {
               <Link className="rbt-btn" href="/signin/">
                 Sign in
               </Link>
-              {register && <p><Link href="/reset-password/">Forgot your existing password?</Link></p>}
+              {register && (
+                <p>
+                  <Link href="/reset-password/">Forgot your existing password?</Link>
+                </p>
+              )}
             </div>
           ) : (
             <form onSubmit={submit}>

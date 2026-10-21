@@ -912,3 +912,15 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
 .storefront-banner-controls {
   flex-wrap: wrap;
 }
+
+.store-scroll-playback {
+  position: absolute;
+  right: 0;
+  top: -28px;
+  border: 0;
+  background: transparent;
+  color: var(--market-accent, #773092);
+  font-size: 13px;
+  cursor: pointer;
+  padding: 4px 8px;
+}
