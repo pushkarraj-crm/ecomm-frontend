@@ -924,3 +924,57 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
   cursor: pointer;
   padding: 4px 8px;
 }
+
+/* Keep account menus proportional to the storefront header on every screen. */
+.market-header .market-profile-dropdown {
+  box-sizing: border-box;
+  width: clamp(230px, 20vw, 280px);
+  max-width: calc(100vw - 32px);
+  left: 0;
+  right: auto;
+  padding: 16px 16px 0;
+  font-size: 14px;
+  border-radius: 8px;
+}
+.market-header .market-profile-intro h2 {
+  font-size: 18px;
+  margin-bottom: 4px;
+}
+.market-header .market-profile-intro > p {
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+.market-header .market-profile-primary {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 14px;
+  background: var(--store-accent);
+}
+.market-header .market-profile-intro .market-profile-signin {
+  font-size: 12px;
+  margin: 10px 0 12px;
+}
+.market-header .market-profile-orders {
+  margin-top: 0;
+  padding: 12px 0;
+  gap: 12px;
+  font-size: 14px;
+  border-bottom: 0;
+}
+.market-header .market-profile-delete {
+  width: 100%;
+  padding: 12px 0;
+  font-size: 14px;
+  border: 0;
+  border-top: 1px solid var(--store-border);
+  background: transparent;
+}
+.market-header .market-profile-dropdown.is-signed-in {
+  width: clamp(190px, 17vw, 240px);
+  padding: 4px 0;
+}
+.market-header .market-account-menu-item {
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 14px;
+}
