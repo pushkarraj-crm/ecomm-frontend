@@ -5,7 +5,12 @@ import { load } from 'cheerio';
 import { PurgeCSS } from 'purgecss';
 import sharp from 'sharp';
 import { fileURLToPath } from 'node:url';
-import { rootPages, informationPages, legacyAliases } from '../lib/site-pages.mjs';
+import {
+  rootPages,
+  informationPages,
+  legacyAliases,
+  sellerRedirects,
+} from '../lib/site-pages.mjs';
 const project = process.cwd(),
   generated = path.join(project, 'generated'),
   publicDir = path.join(project, 'public');
@@ -43,6 +48,8 @@ const routes = new Map(
   rootFiles.map((n) => [n, n === 'index.html' ? '/' : '/' + n.slice(0, -5) + '/']),
 );
 for (const name of extraFiles) routes.set(name, '/' + name.slice(0, -5) + '/');
+for (const name of Object.keys(sellerRedirects))
+  routes.set(name + '.html', '/' + name + '/');
 for (const [name, target] of Object.entries(legacyAliases))
   routes.set(name + '.html', '/' + target + '/');
 const assetPaths = new Set(),
@@ -259,8 +266,7 @@ function kindFor(name) {
   if (name === 'checkout-thankyou') return 'thankyou';
   if (name.startsWith('checkout-')) return 'checkout';
   if (['categories-list', 'shop-by-categories'].includes(name)) return 'categories';
-  if (name === 'seller-dashboard') return 'seller';
-  if (/^(seller-)?(signin|signup)$/.test(name)) return 'auth';
+  if (/^(signin|signup)$/.test(name)) return 'auth';
   if (name === 'reset-password') return 'reset';
   if (
     [
@@ -376,7 +382,6 @@ for (const [folder, files] of [
       title,
       kind,
       name,
-      seller: name.startsWith('seller-'),
       mode: name.endsWith('signup') ? 'register' : 'login',
       nodes,
     };

@@ -347,20 +347,8 @@ function CheckoutContent() {
               </Button>
               {quote && (
                 <div>
-                  <p>
-                    Discount: −
-                    {new Intl.NumberFormat('en-IN', {
-                      style: 'currency',
-                      currency: 'INR',
-                    }).format(quote.discount)}
-                  </p>
-                  <strong>
-                    Payable:{' '}
-                    {new Intl.NumberFormat('en-IN', {
-                      style: 'currency',
-                      currency: 'INR',
-                    }).format(quote.total)}
-                  </strong>
+                  <p>Discount: −{money(quote.discount)}</p>
+                  <strong>Payable: {money(quote.total)}</strong>
                   <button
                     type="button"
                     disabled={busy || !!checkoutOrder}

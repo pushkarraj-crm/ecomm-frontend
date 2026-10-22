@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
-import { itemsOf } from '@/lib/api.mjs';
+import { SELLER_APP_URL, itemsOf } from '@/lib/api.mjs';
 import { useResource, useStore } from './store-provider';
 import ThemeToggle from './theme-toggle';
 import MarketIcon from './market-icon';
@@ -54,7 +54,7 @@ export default function Header() {
         <div className="market-header-actions">
           <a
             className="market-seller-login"
-            href="https://d2c-seller-dashboard.vercel.app/login"
+            href={SELLER_APP_URL + '/login'}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Seller login (opens in a new tab)"

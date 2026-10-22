@@ -37,16 +37,17 @@ Commit `generated/` and the prepared `public/` assets alongside the code; the Ve
 The implementation follows `../apis.txt`:
 
 - Products, categories, search, documented sorting, pagination, variant stock/prices/images, product view tracking and customer reviews.
-- Customer and seller registration/login, password recovery/reset and logout.
+- Customer registration/login (email or Google), password recovery/reset and logout.
 - Customer profile, saved addresses, default address, cart quantities/removal and order history.
-- Checkout using a saved structured address, Razorpay Checkout and server-side payment verification. Success is shown only after the verification endpoint succeeds.
-- Seller dashboard, orders/status, invoice download, inventory updates, catalog creation/bulk import/template download, earnings, payout requests, analytics, KYC and bank details.
+- Checkout using a saved structured address and coupons, paid online through PayU (test mode) or by Cash on Delivery. Online payments are shown as successful only after the backend verification endpoint confirms them.
+
+Sellers use the separate seller dashboard (`SELLER_APP_URL` in `lib/api.mjs`). `/seller-signin/`, `/seller-signup/` and `/seller-dashboard/` redirect there, and the header and footer link to it.
 
 Wishlist is stored in the current browser because the document has no wishlist endpoint. Notifications, saved payment methods and the account review list are excluded because matching APIs are not documented. Undocumented token refresh is not attempted; an expired access token signs the user out. Backend authorization and stock/payment validation remain authoritative.
 
 ## Included pages
 
-The production site contains 21 useful pages: home, shop, categories, product detail, cart, checkout, order confirmation, customer sign-in/sign-up/password reset, account information, order history, wishlist, seller sign-in/sign-up/dashboard, about, returns, privacy, terms and help.
+The production site contains 18 useful pages: home, shop, categories, product detail, cart, checkout, order confirmation, customer sign-in/sign-up/password reset, account information, order history, wishlist, about, returns, privacy, terms and help.
 
 Demo layouts, component showcases, blogs, portfolios, missing-page samples, duplicate product/shop/checkout layouts and unsupported account pages are excluded. Privacy, terms and help have normal root URLs. Unsupported/demo URLs return 404.
 
@@ -60,9 +61,9 @@ The build generates a trimmed stylesheet for the storefront and loads the full t
 
 ## Verification and launch status
 
-Automated tests cover API response/error handling, bearer authentication, session roles, input normalization and payment verification/rejection/cancellation. Tests use isolated mocks and never charge a payment. The app includes 21 store routes plus dynamic product URLs.
+Automated tests cover API response/error handling, bearer authentication, session roles, input normalization and payment verification/rejection/cancellation. Tests use isolated mocks and never charge a payment. The app includes 18 store routes plus dynamic product and category URLs.
 
-The running local API at `127.0.0.1:8000` was checked: public products returned the documented paginated shape with zero records, categories returned an empty list, protected cart requests returned 401 without a token, and CORS/preflight allowed the local frontend origin and authorization header. Browser checks verified search, sorting, the empty catalog and the cart sign-in redirect. Live authenticated flows and populated product responses still need integration testing with test accounts and inventory. Before launch, exercise customer registration/login, address/cart changes, seller permissions and a Razorpay **test-mode** payment with your backend, including cancellation, verification failure and out-of-stock responses. Configure Razorpay capture and webhook settings on the backend according to `apis.txt`; keep its secret keys exclusively on the backend.
+The running local API at `127.0.0.1:8000` was checked: public products returned the documented paginated shape with zero records, categories returned an empty list, protected cart requests returned 401 without a token, and CORS/preflight allowed the local frontend origin and authorization header. Browser checks verified search, sorting, the empty catalog and the cart sign-in redirect. Live authenticated flows and populated product responses still need integration testing with test accounts and inventory. Before launch, exercise customer registration/login, address/cart changes, a Cash on Delivery order and a PayU **test-mode** payment with your backend, including cancellation, verification failure and out-of-stock responses. The frontend currently accepts only PayU test mode (`lib/payu-payment.mjs`); change that check before taking live payments. Keep the PayU merchant salt and keys exclusively on the backend.
 
 To update template sections, edit the original HTML in the parent directory and rebuild. To change API-driven UI or interactions, edit `components/` and `lib/`. Generated JSON and copied public assets are regenerated by `scripts/prepare-template.mjs`.
 

@@ -3,16 +3,14 @@ import Link from 'next/link';
 import GoogleSignIn from './google-signin';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { request, safeNext, saveSession } from '@/lib/api.mjs';
-import { useStore } from './store-provider';
+import { SELLER_APP_URL, request, safeNext, saveSession } from '@/lib/api.mjs';
 import { Button, Field } from './ui';
-export default function Auth({ mode = 'login', seller = false }) {
+export default function Auth({ mode = 'login' }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [message, setMessage] = useState('');
   const query = useSearchParams(),
-    router = useRouter(),
-    { notify } = useStore();
+    router = useRouter();
   const reset = mode === 'reset',
     register = mode === 'register',
     tokenReset = reset && query.has('uid') && query.has('token');
@@ -44,27 +42,19 @@ export default function Auth({ mode = 'login', seller = false }) {
         return;
       }
       if (register) {
-        await request(seller ? '/auth/seller/register/' : '/auth/register/', {
+        await request('/auth/register/', {
           method: 'POST',
           public: true,
           body: data,
         });
-        if (seller) {
-          notify('Seller account created. Please sign in.');
-          router.push('/seller-signin/');
-          return;
-        }
       }
       let session;
       try {
-        session = await request(
-          seller ? '/auth/seller/login/' : '/auth/customer/login/',
-          {
-            method: 'POST',
-            public: true,
-            body: { email: data.email, password: data.password },
-          },
-        );
+        session = await request('/auth/customer/login/', {
+          method: 'POST',
+          public: true,
+          body: { email: data.email, password: data.password },
+        });
       } catch (e) {
         if (register) {
           setMessage(
@@ -74,8 +64,8 @@ export default function Auth({ mode = 'login', seller = false }) {
         }
         throw e;
       }
-      saveSession(session, data.email, seller);
-      router.replace(safeNext(query.get('next'), seller ? '/seller-dashboard/' : '/'));
+      saveSession(session, data.email);
+      router.replace(safeNext(query.get('next'), '/'));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -87,8 +77,8 @@ export default function Auth({ mode = 'login', seller = false }) {
       ? 'Set a New Password'
       : 'Reset Password'
     : register
-      ? `Create ${seller ? 'Seller ' : ''}Account`
-      : `${seller ? 'Seller ' : ''}Sign In`;
+      ? 'Create Account'
+      : 'Sign In';
   return (
     <section className="rbt-component-area rbt-section-gap2">
       <div className="container">
@@ -101,18 +91,15 @@ export default function Auth({ mode = 'login', seller = false }) {
           </p>
           {!reset && !message && (
             <GoogleSignIn
-              role={seller ? 'seller' : 'customer'}
+              role="customer"
               request={request}
               onSuccess={async (data) => {
                 if (data.onboarding_required) {
-                  window.location.href =
-                    'https://d2c-seller-dashboard.vercel.app/signup';
+                  window.location.href = SELLER_APP_URL + '/signup';
                   return;
                 }
-                saveSession(data, data.email, seller);
-                router.replace(
-                  safeNext(query.get('next'), seller ? '/seller-dashboard/' : '/'),
-                );
+                saveSession(data, data.email);
+                router.replace(safeNext(query.get('next'), '/'));
               }}
             />
           )}
@@ -130,20 +117,17 @@ export default function Auth({ mode = 'login', seller = false }) {
             </div>
           ) : (
             <form onSubmit={submit}>
-              {register &&
-                (seller ? (
-                  <Field label="Business name" name="business_name" required={false} />
-                ) : (
-                  <>
-                    <Field label="Full name" name="name" autoComplete="name" />
-                    <Field
-                      label="Mobile number"
-                      name="mobile_number"
-                      type="tel"
-                      autoComplete="tel"
-                    />
-                  </>
-                ))}
+              {register && (
+                <>
+                  <Field label="Full name" name="name" autoComplete="name" />
+                  <Field
+                    label="Mobile number"
+                    name="mobile_number"
+                    type="tel"
+                    autoComplete="tel"
+                  />
+                </>
+              )}
               {!tokenReset && (
                 <Field
                   label="Email address"
@@ -184,20 +168,13 @@ export default function Auth({ mode = 'login', seller = false }) {
             {!reset && (
               <p>
                 {register ? 'Already registered?' : 'New here?'}{' '}
-                <Link
-                  href={`/${seller ? 'seller-' : ''}${register ? 'signin' : 'signup'}/`}
-                >
+                <Link href={register ? '/signin/' : '/signup/'}>
                   {register ? 'Sign in' : 'Create an account'}
                 </Link>
               </p>
             )}
             {!register && !reset && (
               <Link href="/reset-password/">Forgot password?</Link>
-            )}
-            {seller && (
-              <p className="mt--16">
-                <Link href="/signin/">Customer sign in</Link>
-              </p>
             )}
           </div>
         </div>

@@ -12,7 +12,6 @@ const Wishlist = dynamic(() => import('./wishlist'));
 const Checkout = dynamic(() => import('./checkout'));
 const ThankYou = dynamic(() => import('./checkout').then((m) => m.ThankYou));
 const Auth = dynamic(() => import('./auth'));
-const Seller = dynamic(() => import('./seller'));
 const HelpCentre = dynamic(() => import('./help-centre'));
 const Categories = dynamic(() => import('./catalog').then((m) => m.Categories));
 export default function PageContent({ page }) {
@@ -58,13 +57,10 @@ export default function PageContent({ page }) {
       content = <ThankYou />;
       break;
     case 'auth':
-      content = <Auth mode={page.mode} seller={page.seller} />;
+      content = <Auth mode={page.mode} />;
       break;
     case 'reset':
       content = <Auth mode="reset" />;
-      break;
-    case 'seller':
-      content = <Seller />;
       break;
     case 'categories':
       content = <Categories />;

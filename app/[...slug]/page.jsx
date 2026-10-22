@@ -3,6 +3,8 @@ import { getTemplate, routes } from '@/lib/templates.mjs';
 import PageContent from '@/components/page-content';
 import { getPublicCategories } from '@/lib/category-server.mjs';
 import { catalogLocation, selectedCategoryIds } from '@/lib/categories.mjs';
+import { SELLER_APP_URL } from '@/lib/api.mjs';
+import { sellerRedirects } from '@/lib/site-pages.mjs';
 export const dynamicParams = true;
 export async function generateStaticParams() {
   return (await routes())
@@ -37,13 +39,7 @@ export default async function Page({ params, searchParams }) {
     }
   }
 
-  const sellerRoutes = {
-    'seller-signin': 'login',
-    'seller-signup': 'signup',
-    'seller-dashboard': '',
-  };
-  if (path in sellerRoutes)
-    redirect('https://d2c-seller-dashboard.vercel.app/' + sellerRoutes[path]);
+  if (path in sellerRedirects) redirect(SELLER_APP_URL + '/' + sellerRedirects[path]);
   const page = await getTemplate(path);
   if (!page) notFound();
   return <PageContent page={page} />;

@@ -1,5 +1,6 @@
 import { StoreProvider } from '@/components/store-provider';
 import Header from '@/components/header';
+import { SELLER_APP_URL } from '@/lib/api.mjs';
 import './globals.css';
 import './marketplace.css';
 import './storefront.css';
@@ -56,9 +57,7 @@ export default async function RootLayout({ children }) {
             <nav aria-label="Footer account links">
               <strong>Sell with Unimart</strong>
               <a href="/account-info/">Your account</a>
-              <a href="https://d2c-seller-dashboard.vercel.app/signup">
-                Become a seller
-              </a>
+              <a href={SELLER_APP_URL + '/signup'}>Become a seller</a>
             </nav>
           </footer>
           <div className="copyright-area copyright-style-1">

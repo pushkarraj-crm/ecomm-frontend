@@ -96,17 +96,17 @@ export function PageTitle({ title }) {
     </div>
   );
 }
-export function AuthGate({ children, seller = false }) {
+export function AuthGate({ children }) {
   const { session, ready } = useStore();
   const router = useRouter();
   const pathname = usePathname();
   useEffect(() => {
-    if (ready && (!session || session.seller !== seller))
+    if (ready && (!session || session.seller))
       router.replace(
-        `/${seller ? 'seller-signin' : 'signin'}/?next=${encodeURIComponent(pathname + window.location.search)}`,
+        `/signin/?next=${encodeURIComponent(pathname + window.location.search)}`,
       );
-  }, [session, ready, seller, router, pathname]);
-  if (!ready || !session || session.seller !== seller)
+  }, [session, ready, router, pathname]);
+  if (!ready || !session || session.seller)
     return <Loading text="Opening your account…" />;
   return children;
 }
