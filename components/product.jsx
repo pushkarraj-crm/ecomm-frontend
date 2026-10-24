@@ -1,14 +1,22 @@
 'use client';
 import Link from 'next/link';
 import { categoryUrl } from '@/lib/categories.mjs';
+import { discountPercent } from '@/lib/pricing.mjs';
+import { offerText } from '@/lib/offers.mjs';
+import { returnText } from '@/lib/product-info.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { money, productImages, quantityValue, request } from '@/lib/api.mjs';
+import { readGuestCart, guestAddProblem } from '@/lib/guest-cart.mjs';
 import { useResource, useStore } from './store-provider';
+
+const CHECKOUT = '/checkout-delivery-step-one/';
 import DeliveryCheck from './delivery-check';
 import { ProductCard } from './catalog';
-import { Button, Empty, ErrorState, Field, Loading } from './ui';
+import ProductFeed from './product-feed';
+import { ProductTabs } from './product-parts';
+import { Empty, ErrorState, Field, Loading } from './ui';
 export default function Product({ productId }) {
   const query = useSearchParams(),
     id = productId || query.get('product_id'),
@@ -20,15 +28,17 @@ export default function Product({ productId }) {
   );
   const related = useResource(
     resource.data?.category
-      ? '/products/?category=' + resource.data.category + '&page=1&page_size=8'
+      ? '/products/?category=' + resource.data.category + '&page=1&page_size=8&sort=newest'
       : null,
     { public: true },
   );
-  const { session, notify, refreshCart, wishlist, toggleWish } = useStore();
+  const { session, notify, refreshCart, wishlist, toggleWish, addToGuestCart, codEnabled, coupons } = useStore();
   const [variantId, setVariantId] = useState(''),
     [quantity, setQuantity] = useState(1),
     [photo, setPhoto] = useState(0),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [tab, setTab] = useState('details'),
+    [shareUrl, setShareUrl] = useState('');
   const zoom = useRef(null);
   const tracked = useRef(null);
   useEffect(() => {
@@ -52,6 +62,9 @@ export default function Product({ productId }) {
       }).catch(() => {});
     }
   }, [resource.data]);
+  useEffect(() => {
+    setShareUrl(window.location.href);
+  }, [pathname]);
   useEffect(() => {
     if (resource.data) {
       const canonical = productUrl(resource.data);
@@ -79,7 +92,34 @@ export default function Product({ productId }) {
   }
   async function add(e, buyNow = false) {
     e.preventDefault();
-    if (busy || !login()) return;
+    if (busy) return;
+    if (!session) {
+      try {
+        const q = quantityValue(quantity, Number(variant.stock)),
+          before = readGuestCart();
+        const after = addToGuestCart({
+          variant_id: variant.id,
+          product_id: p.id,
+          quantity: q,
+          name: p.name,
+          image: fallback[0] || '',
+          variant_label: [variant.size, variant.color].filter(Boolean).join(' / '),
+          price: variant.price,
+          mrp: variant.original_price,
+          seller: p.seller?.store_name || '',
+          stock: Number(variant.stock),
+        });
+        const problem = guestAddProblem(before, after, variant.id, variant.stock);
+        if (problem) notify(problem, true);
+        else notify('Added to your cart.');
+        // buy-now still goes to checkout when the line is already in the cart at the cap
+        if (buyNow && (!problem || Number(variant.stock) > 0)) router.push(CHECKOUT);
+      } catch (err) {
+        notify(err.message, true);
+      }
+      return;
+    }
+    if (!login()) return;
     setBusy(true);
     try {
       await request('/customer/cart/add/', {
@@ -91,7 +131,7 @@ export default function Product({ productId }) {
       });
       await refreshCart();
       notify('Added to your cart.');
-      if (buyNow) router.push('/checkout/');
+      if (buyNow) router.push(CHECKOUT);
     } catch (e) {
       notify(e.message, true);
     } finally {
@@ -122,131 +162,206 @@ export default function Product({ productId }) {
       setBusy(false);
     }
   }
+  const price = Number(variant?.price),
+    mrp = Number(variant?.original_price),
+    off = discountPercent(price, mrp),
+    stock = Number(variant?.stock),
+    unavailable = busy || !variant || !(stock > 0),
+    index = Math.min(photo, Math.max(fallback.length - 1, 0)),
+    others = (related.data?.results || related.data || [])
+      .filter((item) => item.id !== p.id)
+      .slice(0, 8),
+    saved = wishlist.includes(String(p.id)),
+    shareText = encodeURIComponent(`${p.name} ${shareUrl}`);
+  const pick = (v) => {
+    setVariantId(String(v.id));
+    setQuantity(1);
+    setPhoto(0);
+  };
   return (
-    <section className="rbt-section-gap2">
+    <section className="pg-pdp">
       <div className="container">
-        <p>
+        <p className="pg-crumbs">
           <Link href="/shop/">Shop</Link> / {p.name}
         </p>
-        <div className="row row--30">
-          <div className="col-lg-6">
-            <div className="rbt-product-single-img next-product-gallery">
-              {fallback.length ? (
-                <img
-                  src={fallback[Math.min(photo, fallback.length - 1)]}
-                  alt={p.name}
-                  width="620"
-                  height="560"
-                  fetchPriority="high"
-                />
-              ) : (
-                <span>Image unavailable</span>
-              )}
-            </div>
-            {fallback.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  className="market-outline-button"
-                  onClick={() => zoom.current?.showModal()}
-                >
-                  Enlarge image
-                </button>
-                <dialog
-                  className="market-image-dialog"
-                  aria-label={`${p.name} enlarged image`}
-                  ref={zoom}
-                >
+        <div className="pg-pdp-grid">
+          <div className="pg-pdp-left">
+            <div className="pg-gallery">
+              <div className="pg-thumbs">
+                {fallback.map((src, i) => (
                   <button
                     type="button"
-                    aria-label="Close image"
-                    onClick={() => zoom.current?.close()}
+                    key={src}
+                    onClick={() => setPhoto(i)}
+                    aria-label={`View image ${i + 1}`}
+                    aria-pressed={index === i}
                   >
-                    ×
+                    <img src={src} width="72" height="86" alt="" loading="lazy" />
                   </button>
-                  <img
-                    src={fallback[Math.min(photo, fallback.length - 1)]}
-                    alt={p.name}
-                  />
-                </dialog>
-              </>
-            )}
-            <div className="next-thumbnails">
-              {fallback.map((src, i) => (
+                ))}
+              </div>
+              <div className="pg-stage-wrap">
                 <button
-                  key={src}
-                  onClick={() => setPhoto(i)}
-                  aria-label={`View image ${i + 1}`}
-                  aria-pressed={photo === i}
+                  type="button"
+                  className="pg-stage"
+                  aria-label="Enlarge image"
+                  disabled={!fallback.length}
+                  onClick={() => zoom.current?.showModal()}
+                  onMouseMove={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    e.currentTarget.firstElementChild?.style.setProperty(
+                      'transform-origin',
+                      `${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`,
+                    );
+                  }}
                 >
-                  <img src={src} width="80" height="80" alt="" loading="lazy" />
+                  {fallback.length ? (
+                    <img
+                      src={fallback[index]}
+                      alt={p.name}
+                      width="620"
+                      height="560"
+                      fetchPriority="high"
+                    />
+                  ) : (
+                    <span>Image unavailable</span>
+                  )}
                 </button>
-              ))}
+                {off > 0 && <span className="pg-disc">{off}% OFF</span>}
+                <button
+                  type="button"
+                  className={`pg-wish${saved ? ' on' : ''}`}
+                  aria-pressed={saved}
+                  aria-label={saved ? 'Remove from wishlist' : 'Save to wishlist'}
+                  onClick={() => toggleWish(p.id)}
+                >
+                  {saved ? '♥' : '♡'}
+                </button>
+                <a
+                  className="pg-share"
+                  href={`https://wa.me/?text=${shareText}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Share on WhatsApp
+                </a>
+              </div>
+              <dialog
+                className="market-image-dialog"
+                aria-label={`${p.name} enlarged image`}
+                ref={zoom}
+              >
+                <button
+                  type="button"
+                  aria-label="Close image"
+                  onClick={() => zoom.current?.close()}
+                >
+                  ×
+                </button>
+                {fallback.length > 0 && <img src={fallback[index]} alt={p.name} />}
+              </dialog>
+            </div>
+            <div className="pg-buy pg-desk">
+              <button
+                type="button"
+                className="pg-btn-outline"
+                disabled={unavailable}
+                onClick={(e) => add(e)}
+              >
+                Add to cart
+              </button>
+              <button
+                type="button"
+                className="pg-btn-primary"
+                disabled={unavailable}
+                onClick={(e) => add(e, true)}
+              >
+                Buy now
+              </button>
+            </div>
+            <div className="pg-assure pg-desk">
+              <div><b>✔</b> 100% original</div>
+              <div><b>↩</b> {returnText(p)}</div>
+              <div><b>🔒</b> Safe checkout</div>
             </div>
           </div>
-          <div className="col-lg-6">
-            <div className="rbt-product-variations">
-              <p className="market-eyebrow">{p.category_name}</p>
-              <h1 className="h3">{p.name}</h1>
-              <p className="market-product-description">{p.description}</p>
-              <p>
-                {p.average_rating != null
-                  ? `${Number(p.average_rating).toFixed(1)} ★ · ${p.review_count} reviews`
-                  : 'Be the first to review this product'}
-              </p>
-              {p.seller && (
-                <p>
-                  Sold by{' '}
-                  <Link href={`/shop/?seller=${p.seller.id}`}>
-                    {p.seller.store_name}
-                  </Link>
-                </p>
+          <div className="pg-pdp-info">
+            {p.seller && (
+              <div className="pg-brandline">
+                <Link href={`/shop/?seller=${p.seller.id}`}>{p.seller.store_name}</Link>
+              </div>
+            )}
+            <h1 className="pg-ptitle">{p.name}</h1>
+            <p className="pg-rating">
+              {p.average_rating != null ? (
+                <>
+                  <span className="pg-rbox">{Number(p.average_rating).toFixed(1)} ★</span>
+                  <a href="#reviews" onClick={() => setTab('reviews')}>
+                    {p.review_count} reviews
+                  </a>
+                </>
+              ) : (
+                'Be the first to review this product'
               )}
-              <p className="price-text h4">
-                {variant ? money(variant.price) : 'Unavailable'}{' '}
-                {Number(variant?.original_price) > Number(variant?.price) && (
+            </p>
+            <div className="pg-pricebox">
+              <div className="pg-pnow">
+                {variant ? money(price) : 'Unavailable'}
+                {off > 0 && (
                   <>
-                    <del className="market-original-price">
-                      {money(variant.original_price)}
-                    </del>
-                    <span className="market-discount">
-                      {Math.round(
-                        (1 - Number(variant.price) / Number(variant.original_price)) *
-                          100,
-                      )}
-                      % off
-                    </span>
+                    <s>{money(mrp)}</s>
+                    <em>{off}% off</em>
                   </>
                 )}
-              </p>
-              <form onSubmit={add}>
-                <fieldset className="market-variant-options">
-                  <legend>Size</legend>
-                  {[
-                    ...new Set((p.variants || []).map((v) => v.size || 'Standard')),
-                  ].map((size) => {
-                    const match = p.variants.find(
-                      (v) => (v.size || 'Standard') === size && Number(v.stock) > 0,
-                    );
-                    return (
-                      <button
-                        type="button"
-                        key={size}
-                        disabled={!match}
-                        aria-pressed={(variant?.size || 'Standard') === size}
-                        onClick={() => {
-                          setVariantId(String(match.id));
-                          setQuantity(1);
-                          setPhoto(0);
-                        }}
-                      >
-                        {size}
-                      </button>
-                    );
-                  })}
-                </fieldset>
-                <fieldset className="market-variant-options">
-                  <legend>Colour</legend>
+              </div>
+              <div className="pg-ptax">Inclusive of all taxes · Free delivery</div>
+              {off > 0 && <span className="pg-save">You save {money(mrp - price)}</span>}
+            </div>
+            {coupons.length > 0 && (
+              <div className="pg-offers">
+                <b>Offers for you</b>
+                {coupons.map((c) => (
+                  <div className="pg-of" key={c.code}>
+                    <span>🎁</span>
+                    <p>{offerText(c)}</p>
+                  </div>
+                ))}
+              </div>
+            )}
+            <form onSubmit={add}>
+              <fieldset className="pg-opt">
+                <legend>
+                  Size
+                  {p.size_guide && (
+                    <a className="pg-guide" href="#details" onClick={() => setTab('details')}>
+                      Size guide
+                    </a>
+                  )}
+                </legend>
+                <div className="pg-chips">
+                  {[...new Set((p.variants || []).map((v) => v.size || 'Standard'))].map(
+                    (size) => {
+                      const match = p.variants.find(
+                        (v) => (v.size || 'Standard') === size && Number(v.stock) > 0,
+                      );
+                      return (
+                        <button
+                          type="button"
+                          key={size}
+                          disabled={!match}
+                          aria-pressed={(variant?.size || 'Standard') === size}
+                          onClick={() => pick(match)}
+                        >
+                          {size}
+                        </button>
+                      );
+                    },
+                  )}
+                </div>
+              </fieldset>
+              <fieldset className="pg-opt">
+                <legend>Colour</legend>
+                <div className="pg-chips">
                   {(p.variants || [])
                     .filter((v) => v.size === variant?.size)
                     .map((v) => (
@@ -255,16 +370,14 @@ export default function Product({ productId }) {
                         key={v.id}
                         disabled={Number(v.stock) <= 0}
                         aria-pressed={String(v.id) === variantId}
-                        onClick={() => {
-                          setVariantId(String(v.id));
-                          setQuantity(1);
-                          setPhoto(0);
-                        }}
+                        onClick={() => pick(v)}
                       >
                         {v.color || 'Standard'}
                       </button>
                     ))}
-                </fieldset>
+                </div>
+              </fieldset>
+              <div className="pg-qtyrow">
                 <Field
                   label="Quantity"
                   name="quantity"
@@ -275,124 +388,63 @@ export default function Product({ productId }) {
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
                 />
-                <p>
-                  {Number(variant?.stock) > 0 ? 'In stock' : 'Currently out of stock'}
-                </p>
-                <Button
-                  type="button"
-                  onClick={(e) => add(e, true)}
-                  disabled={busy || !variant || Number(variant.stock) <= 0}
-                >
-                  Buy now
-                </Button>{' '}
-                <Button
-                  type="submit"
-                  disabled={busy || !variant || Number(variant.stock) <= 0}
-                >
-                  {busy ? 'Please wait…' : 'Add to cart'}
-                </Button>{' '}
-                <Button type="button" secondary onClick={() => toggleWish(p.id)}>
-                  {wishlist.includes(String(p.id))
-                    ? 'Saved to wishlist'
-                    : 'Save to wishlist'}
-                </Button>
-              </form>
+                <span className="pg-stock">
+                  {stock <= 0
+                    ? 'Currently out of stock'
+                    : stock <= 5
+                      ? `Only ${stock} left in stock`
+                      : 'In stock'}
+                </span>
+              </div>
+            </form>
+            <div className="pg-deliv">
               <DeliveryCheck />
-              <div className="market-product-facts">
-                <h2>Product information</h2>
-                <dl>
-                  <dt>Category</dt>
-                  <dd>{p.category_name || 'General'}</dd>
-                  <dt>Size</dt>
-                  <dd>{variant?.size || 'Standard'}</dd>
-                  <dt>Colour</dt>
-                  <dd>{variant?.color || 'Standard'}</dd>
-                  {Object.entries(p.specifications || {}).map(([key, value]) => (
-                    <div className="market-spec-row" key={key}>
-                      <dt>{key}</dt>
-                      <dd>{String(value)}</dd>
-                    </div>
-                  ))}
-                  <dt>Returns</dt>
-                  <dd>
-                    {p.return_policy === 'return_and_exchange'
-                      ? `${p.return_days}-day return and exchange eligibility`
-                      : 'This product is not eligible for return'}
-                  </dd>
-                </dl>
-                {p.size_guide && (
-                  <details className="market-size-guide">
-                    <summary>Size guide</summary>
-                    <p>{p.size_guide}</p>
-                  </details>
-                )}
-                <Link href="/return-policy/">Read the return policy →</Link>
+              <div className="pg-perks">
+                {codEnabled && <div><span>💵</span>Cash on Delivery<small>Pay when it arrives</small></div>}
+                <div><span>↩</span>{returnText(p)}<small>On eligible orders</small></div>
+                <div><span>🔒</span>Secure payment<small>{codEnabled ? 'UPI, cards, COD' : 'UPI and cards'}</small></div>
               </div>
             </div>
-          </div>
-        </div>
-        <div className="row mt--48">
-          <div className="col-lg-7">
-            <h2 className="h4">Customer reviews</h2>
-            {p.reviews?.length ? (
-              p.reviews.map((r, i) => (
-                <article className="next-panel mb--16" key={r.id || i}>
-                  <strong>{r.rating} / 5</strong>
-                  <p>{r.comment}</p>
-                </article>
-              ))
-            ) : (
-              <p>No reviews yet.</p>
+            {p.seller && (
+              <div className="pg-seller">
+                <b className="pg-sav">{String(p.seller.store_name || 'S')[0].toUpperCase()}</b>
+                <div>
+                  <b>Sold by {p.seller.store_name}</b>
+                </div>
+                <Link href={`/shop/?seller=${p.seller.id}`}>View shop →</Link>
+              </div>
             )}
           </div>
-          <div className="col-lg-5">
-            <form className="next-panel" onSubmit={review}>
-              <h3 className="h5">Write a review</h3>
-              <Field label="Rating" name="rating">
-                <select className="rbt-input-field" name="rating" id="rating">
-                  {[5, 4, 3, 2, 1].map((n) => (
-                    <option key={n} value={n}>
-                      {n} stars
-                    </option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Your review" name="comment">
-                <textarea
-                  className="rbt-text-field"
-                  id="comment"
-                  name="comment"
-                  rows="4"
-                  maxLength={2000}
-                  required
-                />
-              </Field>
-              <Button type="submit" disabled={busy}>
-                Submit review
-              </Button>
-            </form>
-          </div>
         </div>
-        {(related.data?.results || related.data || []).filter(
-          (item) => item.id !== p.id,
-        ).length > 0 && (
-          <section className="market-related">
+        <ProductTabs p={p} variant={variant} tab={tab} setTab={setTab} review={review} busy={busy} />
+        {others.length > 0 && (
+          <section className="pg-similar">
             <div className="market-section-heading">
-              <h2>You may also like</h2>
+              <h2>Similar products</h2>
               <Link href={categoryUrl({ id: p.category, slug: p.category_slug })}>
                 View all →
               </Link>
             </div>
-            <div className="market-product-grid">
-              {(related.data?.results || related.data || [])
-                .filter((item) => item.id !== p.id)
-                .slice(0, 4)
-                .map((item) => (
-                  <ProductCard key={item.id} product={item} />
-                ))}
+            <div className="pg-similar-row">
+              {others.map((item) => (
+                <ProductCard key={item.id} product={item} />
+              ))}
             </div>
           </section>
         )}
+        <ProductFeed params="sort=newest" title="More products for you" />
+      </div>
+      <div className="pg-stickybuy">
+        <div className="pg-sp">
+          <b>{variant ? money(price) : '—'}</b>
+          {off > 0 && <s>{money(mrp)}</s>}
+        </div>
+        <button type="button" className="pg-btn-outline" disabled={unavailable} onClick={(e) => add(e)}>
+          Add to cart
+        </button>
+        <button type="button" className="pg-btn-primary" disabled={unavailable} onClick={(e) => add(e, true)}>
+          Buy now
+        </button>
       </div>
     </section>
   );

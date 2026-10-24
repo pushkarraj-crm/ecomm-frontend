@@ -128,7 +128,7 @@ export default function CategoryNavbar({ categories = [] }) {
             {category.name}
           </button>
         ))}
-        <Link href="/home/categories" onPointerEnter={closeMenu}>
+        <Link href="/home/categories/" onPointerEnter={closeMenu}>
           View all
         </Link>
       </HorizontalScroll>

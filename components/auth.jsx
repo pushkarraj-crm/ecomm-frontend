@@ -2,18 +2,28 @@
 import Link from 'next/link';
 import GoogleSignIn from './google-signin';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SELLER_APP_URL, request, safeNext, saveSession } from '@/lib/api.mjs';
 import { Button, Field } from './ui';
 export default function Auth({ mode = 'login' }) {
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(''),
+    [prefill, setPrefill] = useState('');
   const query = useSearchParams(),
     router = useRouter();
   const reset = mode === 'reset',
     register = mode === 'register',
     tokenReset = reset && query.has('uid') && query.has('token');
+  // email handed over by the checkout login step (kept out of the URL); read once, then removed
+  useEffect(() => {
+    let typed = '';
+    try {
+      typed = (sessionStorage.getItem('marketplace_signin_email') || '').trim();
+      sessionStorage.removeItem('marketplace_signin_email');
+    } catch {}
+    if (typed.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(typed)) setPrefill(typed);
+  }, []);
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
@@ -87,7 +97,7 @@ export default function Auth({ mode = 'login' }) {
           <p className="description">
             {reset
               ? 'Manage access to your account.'
-              : 'Welcome to Unimart. Enter your details to continue.'}
+              : 'Welcome to Prigamart. Enter your details to continue.'}
           </p>
           {!reset && !message && (
             <GoogleSignIn
@@ -134,6 +144,8 @@ export default function Auth({ mode = 'login' }) {
                   name="email"
                   type="email"
                   autoComplete="email"
+                  key={prefill}
+                  defaultValue={prefill}
                 />
               )}
               {(!reset || tokenReset) && (

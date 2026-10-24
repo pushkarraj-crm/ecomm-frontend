@@ -1,76 +1,59 @@
 'use client';
-import Link from 'next/link';
 import { money } from '@/lib/api.mjs';
-export default function CheckoutSummary({
-  items,
-  quote,
-  order,
-  disabled,
-  busy,
-  paymentMode,
-}) {
+// Display only: the payable total is always the server's (order, then coupon preview);
+// the item subtotal is the fallback before either exists, as before.
+export default function CheckoutSummary({ items, quote, order, estimate = false, id, children }) {
   const count = items.reduce((sum, item) => sum + Number(item.quantity), 0);
   const subtotal = items.reduce(
     (sum, item) => sum + Number(item.price) * Number(item.quantity),
     0,
   );
+  const listTotal = items.reduce(
+    (sum, item) =>
+      sum + Math.max(Number(item.mrp) || 0, Number(item.price)) * Number(item.quantity),
+    0,
+  );
+  const discount = listTotal - subtotal,
+    couponOff = quote?.discount > 0 ? Number(quote.discount) : 0,
+    saved = discount + couponOff;
   return (
-    <section className="checkout-order-summary">
-      <h2>Order Summary</h2>
+    <section className="pg-sum" id={id} aria-label="Price details">
+      <h2>Price details</h2>
       <dl>
         <div>
-          <dt>Items ({count})</dt>
-          <dd>{money(subtotal)}</dd>
+          <dt>Price ({count} {count === 1 ? 'item' : 'items'})</dt>
+          <dd>{money(listTotal)}</dd>
         </div>
-        {quote?.discount > 0 && (
-          <div className="checkout-discount">
-            <dt>Coupon discount</dt>
-            <dd>−{money(quote.discount)}</dd>
+        {discount > 0 && (
+          <div className="pg-green">
+            <dt>Discount</dt>
+            <dd>−{money(discount)}</dd>
           </div>
         )}
-        <div className="checkout-grand-total">
-          <dt>Order total</dt>
+        {couponOff > 0 && (
+          <div className="pg-green">
+            <dt>
+              Coupon <code>{quote.coupon_code}</code>
+            </dt>
+            <dd>−{money(couponOff)}</dd>
+          </div>
+        )}
+        <div>
+          <dt>Delivery</dt>
+          <dd className="pg-green">FREE</dd>
+        </div>
+        <div className="pg-sum-total">
+          <dt>{estimate ? 'Estimated total' : 'Total'}</dt>
           <dd>{money(order?.total ?? quote?.total ?? subtotal)}</dd>
         </div>
       </dl>
-      {!order ? (
-        <button
-          className="checkout-yellow-button"
-          type="submit"
-          form="checkout-delivery-form"
-          disabled={disabled}
-        >
-          {busy
-            ? 'Please wait…'
-            : paymentMode === 'cod'
-              ? 'Place Cash on Delivery order'
-              : 'Continue to payment'}
-        </button>
-      ) : (
-        <button
-          className="checkout-yellow-button"
-          type="button"
-          onClick={() =>
-            document
-              .getElementById('checkout-payment')
-              ?.scrollIntoView({ behavior: 'smooth' })
-          }
-        >
-          Complete payment
-        </button>
-      )}
-      <p>
-        {paymentMode === 'cod'
-          ? 'Pay the order total on delivery. No online payment is required.'
-          : 'Your order is confirmed after payment is verified.'}
+      {saved > 0 && <p className="pg-saved">You save {money(saved)} on this order</p>}
+      <p className="pg-sum-note">
+        {estimate
+          ? 'Prices are confirmed at checkout.'
+          : 'Final amount is confirmed at payment.'}
       </p>
-      <p className="checkout-summary-terms">
-        By continuing, you agree to our <Link href="/terms-policy/">terms</Link> and{' '}
-        <Link href="/return-policy/">return policy</Link>.
-      </p>
-      <Link className="checkout-edit-cart" href="/cart/">
-        Return to cart
-      </Link>
+      {children}
     </section>
   );
 }

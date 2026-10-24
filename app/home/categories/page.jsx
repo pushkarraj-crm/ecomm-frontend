@@ -3,7 +3,7 @@ import CategoryDirectory from '@/components/category-directory';
 export const metadata = {
   title: 'All Categories',
   description:
-    'Browse fashion, beauty, home, bags, footwear, sports and more at Unimart.',
+    'Browse fashion, beauty, home, bags, footwear, sports and more at Prigamart.',
 };
 export default function CategoriesPage() {
   return (

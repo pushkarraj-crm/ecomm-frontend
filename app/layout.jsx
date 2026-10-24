@@ -1,16 +1,31 @@
 import { StoreProvider } from '@/components/store-provider';
+import { Poppins } from 'next/font/google';
 import Header from '@/components/header';
+import OfferTicker from '@/components/offer-ticker';
+import TabBar from '@/components/tab-bar';
 import { SELLER_APP_URL } from '@/lib/api.mjs';
 import './globals.css';
 import './marketplace.css';
 import './storefront.css';
+import './prigamart.css';
+const poppins = Poppins({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  display: 'swap',
+});
 export const metadata = {
   metadataBase: new URL(
     process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app',
   ),
-  title: { default: 'Unimart | Online Shopping', template: '%s | Unimart' },
+  title: { default: 'Prigamart | Online Shopping', template: '%s | Prigamart' },
   description:
-    'Shop the latest products at Unimart. Manage your cart, delivery addresses and orders with secure checkout.',
+    'Shop the latest products at Prigamart. Manage your cart, delivery addresses and orders with secure checkout.',
+  openGraph: {
+    siteName: 'Prigamart',
+    type: 'website',
+    images: [{ url: '/og-default.png', width: 1200, height: 630 }],
+  },
+  twitter: { card: 'summary_large_image', images: ['/og-default.png'] },
   icons: { icon: '/assets/images/favicon.png' },
 };
 export default async function RootLayout({ children }) {
@@ -28,21 +43,24 @@ export default async function RootLayout({ children }) {
         <link rel="stylesheet" href="/template.css" />
         <link rel="stylesheet" href="/icons.css" />
       </head>
-      <body className="rbt-header-sticky">
+      <body className={`rbt-header-sticky ${poppins.className}`}>
         <StoreProvider>
           <a href="#main-content" className="next-skip">
             Skip to content
           </a>
           <Header />
+          <OfferTicker />
           <main id="main-content">{children}</main>
-          <footer className="market-footer">
+          <footer className="market-footer pg-footer">
             <div>
-              <strong>unimart</strong>
+              <strong className="pg-foot-logo">
+                Priga<b>mart</b>
+              </strong>
               <p>Your everyday marketplace.</p>
             </div>
             <nav aria-label="Footer shopping links">
               <a href="/shop/">Shop all products</a>
-              <a href="/home/categories">All categories</a>
+              <a href="/home/categories/">All categories</a>
               <a href="/wishlist/">Your wishlist</a>
               <a href="/my-order-history/">Track your orders</a>
             </nav>
@@ -55,16 +73,17 @@ export default async function RootLayout({ children }) {
               <a href="/about/">About us</a>
             </nav>
             <nav aria-label="Footer account links">
-              <strong>Sell with Unimart</strong>
+              <strong>Sell with Prigamart</strong>
               <a href="/account-info/">Your account</a>
               <a href={SELLER_APP_URL + '/signup'}>Become a seller</a>
             </nav>
           </footer>
           <div className="copyright-area copyright-style-1">
             <div className="container py-3">
-              © {new Date().getFullYear()} Unimart. All rights reserved.
+              © {new Date().getFullYear()} Prigamart. All rights reserved.
             </div>
           </div>
+          <TabBar />
         </StoreProvider>
       </body>
     </html>

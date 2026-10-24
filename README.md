@@ -1,6 +1,6 @@
-# Unimart Next.js storefront
+# Prigamart Next.js storefront
 
-This project migrates the supplied Unimart HTML template to Next.js 16 with React 19. The original HTML files and assets in the original template folder are retained as the template source. Build-time conversion renders their sections as React elements; the old jQuery/plugin bundles, preloaders and duplicated hidden menus are not shipped on the storefront.
+This project migrates the supplied Prigamart HTML template to Next.js 16 with React 19. The original HTML files and assets in the original template folder are retained as the template source. Build-time conversion renders their sections as React elements; the old jQuery/plugin bundles, preloaders and duplicated hidden menus are not shipped on the storefront.
 
 ## Local development
 
@@ -75,9 +75,8 @@ Product links use the backend's stored slug and stable ID, for example `/demo-de
 
 Homepage slides are managed in the separate super-admin dashboard under Homepage banners. The storefront reads `/api/products/store-content/` and shows the active `hero_slides` in display order, up to 12. Slides support artwork, headline, supporting text, image description, button text and an internal website destination. Updates appear after refresh without a storefront deployment.
 
-The slider supports arrows, slide indicators and pause/play. It pauses during mouse hover and manual navigation and respects reduced-motion settings. A local editorial banner remains available if no usable published slide is returned. Artwork prompts are recorded in `docs/homepage-art.md`.
+The slider supports arrows, dots and swipe. It auto-advances every 5 seconds, pauses on hover, keyboard focus and when the tab is hidden, and does not auto-advance under reduced-motion settings. A local editorial banner remains available if no usable published slide is returned. Artwork prompts are recorded in `docs/homepage-art.md`.
 
-`scripts/check-banner-slider.mjs` verifies the live controls and responsive layout using an isolated Playwright installation specified by `PLAYWRIGHT_MODULE`. Set `STOREFRONT_URL` for the site under test. `STOREFRONT_LOCAL_PROXY=1` is only for local visual checks against the hosted read-only public API.
 
 ## Category URLs and scrolling
 

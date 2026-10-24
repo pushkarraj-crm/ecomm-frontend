@@ -113,7 +113,7 @@ export default function ProfileMenu() {
           <>
             <div className="market-profile-intro">
               <h2>Hello User</h2>
-              <p>To access your Unimart account</p>
+              <p>To access your Prigamart account</p>
               <Link href="/signup/" className="market-profile-primary">
                 Sign Up
               </Link>

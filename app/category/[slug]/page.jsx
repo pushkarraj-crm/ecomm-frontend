@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Catalog from '@/components/catalog';
 import { getPublicCategories } from '@/lib/category-server.mjs';
 import { categoryBySlug, categoryUrl } from '@/lib/categories.mjs';
+import { categoryMeta } from '@/lib/seo.mjs';
 export const dynamic = 'force-dynamic';
 
 const loadCategory = cache(async (slug) =>
@@ -12,17 +13,12 @@ const loadCategory = cache(async (slug) =>
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const category = await loadCategory(slug);
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app';
   if (!category)
     return { title: 'Category not found', robots: { index: false, follow: false } };
   return {
-    title: category.name,
-    description: `Shop ${category.name} from independent sellers at Unimart.`,
-    alternates: {
-      canonical: new URL(
-        categoryUrl(category),
-        process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app',
-      ).href,
-    },
+    ...categoryMeta(category, '', siteUrl),
+    alternates: { canonical: new URL(categoryUrl(category), siteUrl).href },
   };
 }
 

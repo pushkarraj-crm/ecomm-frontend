@@ -2,43 +2,131 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { addressText, itemsOf, money, request, validAddress } from '@/lib/api.mjs';
+import {
+  SELLER_APP_URL,
+  addressText,
+  itemsOf,
+  request,
+  saveSession,
+  validAddress,
+} from '@/lib/api.mjs';
 import { createPayUOrder, verifyPayUOrder } from '@/lib/payu-payment.mjs';
 import CheckoutPayment from './checkout-payment';
 import { createCODOrder } from '@/lib/cod-checkout.mjs';
 import { useResource, useStore } from './store-provider';
-import {
-  AddressFields,
-  AuthGate,
-  Button,
-  Empty,
-  ErrorState,
-  Field,
-  Loading,
-} from './ui';
+import { AddressFields, AuthGate, Button, Empty, ErrorState, Field, Loading } from './ui';
 import CheckoutSummary from './checkout-summary';
+import GoogleSignIn from './google-signin';
+import { EmptyCart, useServerCart } from './cart';
+import {
+  AccStep,
+  CheckoutShell,
+  CouponBox,
+  RadioCard,
+  forgetCoupon,
+  useCoupon,
+} from './checkout-parts';
+
+const HERE = '/checkout-delivery-step-one/';
+
+function LoginStep() {
+  const router = useRouter();
+  const [email, setEmail] = useState('');
+  return (
+    <div className="pg-login">
+      <GoogleSignIn
+        role="customer"
+        request={request}
+        onSuccess={async (data) => {
+          if (data.onboarding_required) {
+            window.location.href = SELLER_APP_URL + '/signup';
+            return;
+          }
+          // the store picks up the new session and this page switches to the address step
+          saveSession(data, data.email);
+        }}
+      />
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          try {
+            sessionStorage.setItem('marketplace_signin_email', email.trim());
+          } catch {}
+          router.push(`/signin/?next=${encodeURIComponent(HERE)}`);
+        }}
+      >
+        <label htmlFor="checkout-email">Email address</label>
+        <input
+          id="checkout-email"
+          type="email"
+          required
+          autoComplete="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <button type="submit" className="pg-btn-primary">
+          Continue
+        </button>
+      </form>
+      <p>
+        New to Prigamart?{' '}
+        <Link href={`/signup/?next=${encodeURIComponent(HERE)}`}>Create an account</Link>
+      </p>
+    </div>
+  );
+}
+
+function SignedOutCheckout({ seller }) {
+  const { guestCart } = useStore();
+  if (!seller && !guestCart.length) return <EmptyCart />;
+  return (
+    <CheckoutShell
+      at={2}
+      items={guestCart}
+      side={<CheckoutSummary items={guestCart} estimate />}
+    >
+      <AccStep n={1} title="Login" open>
+        {seller ? (
+          <p role="status">
+            Seller accounts can’t place customer orders.{' '}
+            <Link href={`/signin/?next=${encodeURIComponent(HERE)}`}>
+              Sign in as a customer
+            </Link>{' '}
+            to continue.
+          </p>
+        ) : (
+          <LoginStep />
+        )}
+      </AccStep>
+      <AccStep n={2} title="Delivery address" disabled />
+      <AccStep n={3} title="Payment" disabled />
+    </CheckoutShell>
+  );
+}
+
 function CheckoutContent() {
-  const cart = useResource('/cart/'),
+  const cart = useServerCart(),
     addresses = useResource('/customer/addresses/'),
     profile = useResource('/customer/profile/'),
     gateway = useResource('/orders/payu/config/');
   const { session, refreshCart } = useStore();
+  // after an order the cart must not look stale; fall back to this page's own fetch
+  const syncCart = () => refreshCart().catch(() => cart.reload());
   const [selection, setSelection] = useState(''),
     [paymentMode, setPaymentMode] = useState('prepaid'),
     [saved, setSaved] = useState([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [coupon, setCoupon] = useState(''),
-    [quote, setQuote] = useState(null),
-    [couponBusy, setCouponBusy] = useState(false),
-    [couponMessage, setCouponMessage] = useState(''),
+    [step, setStep] = useState(2),
     [checkoutOrder, setCheckoutOrder] = useState(null);
+  const couponState = useCoupon(),
+    { coupon, quote, couponBusy } = couponState;
   const router = useRouter();
   useEffect(() => {
     const rows = itemsOf(addresses.data);
     setSelection(String(rows.find((a) => a.is_default)?.id || ''));
   }, [addresses.data]);
-  if (cart.loading || addresses.loading || profile.loading || gateway.loading)
+  if ((cart.loading && !cart.items.length) || addresses.loading || profile.loading || gateway.loading)
     return <Loading text="Preparing checkout…" />;
   const failure =
     cart.error ||
@@ -57,31 +145,21 @@ function CheckoutContent() {
         }}
       />
     );
-  const items = cart.data?.items || [],
+  const items = cart.items,
     rows = [...itemsOf(addresses.data), ...saved];
   if (!items.length) return <Empty title="Your cart is empty" />;
-  async function applyCoupon(e) {
-    e.preventDefault();
-    if (couponBusy || !coupon.trim()) return;
-    setCouponBusy(true);
-    setCouponMessage('');
-    setQuote(null);
-    try {
-      const result = await request('/orders/coupon/preview/', {
-        method: 'POST',
-        body: { coupon_code: coupon.trim().toUpperCase() },
-      });
-      setCoupon(result.coupon_code);
-      setQuote(result);
-      setCouponMessage('Coupon applied. Final amount is checked again at payment.');
-    } catch (e) {
-      setCouponMessage(e.message);
-    } finally {
-      setCouponBusy(false);
-    }
+  function goTo(n) {
+    setStep(n);
+    // move focus to the newly opened step so keyboard and screen-reader users aren't dropped to <body>
+    requestAnimationFrame(() => document.getElementById(`checkout-step-${n}`)?.focus());
+  }
+  function toPayment() {
+    if (document.getElementById('checkout-delivery-form')?.reportValidity()) goTo(3);
   }
   async function submit(e) {
     e.preventDefault();
+    // Enter in an address field must not place the order before a payment method is chosen
+    if (step !== 3) return toPayment();
     if (busy || couponBusy || checkoutOrder) return;
     if (coupon.trim() && !quote) {
       setError('Apply your coupon code or clear it before continuing to payment.');
@@ -124,14 +202,14 @@ function CheckoutContent() {
         coupon_code: quote?.coupon_code || '',
       });
       if (paymentMode === 'cod') {
-        await refreshCart().catch(() => {});
+        await syncCart();
         router.push(
           '/checkout-thankyou/?payment_method=cod&order_id=' +
             encodeURIComponent(order.order_id),
         );
       } else if (order.order_status === 'paid') {
         const id = await verifyPayUOrder(order.order_id);
-        await refreshCart().catch(() => {});
+        await syncCart();
         router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
       } else {
         setCheckoutOrder(order);
@@ -147,227 +225,163 @@ function CheckoutContent() {
       setBusy(false);
     }
   }
+  const chosen = rows.find((a) => String(a.id) === selection);
+  const locked = busy || !!checkoutOrder;
   return (
-    <section className="rbt-section-gap2 own-checkout-page">
-      <div className="container">
-        <header className="checkout-titlebar">
-          <Link href="/cart/">‹ Back to cart</Link>
-          <h1>
-            Checkout{' '}
-            <span>
-              ({items.reduce((sum, item) => sum + Number(item.quantity), 0)} items)
-            </span>
-          </h1>
-          <span className="checkout-secure-label">🔒 Secure checkout</span>
-        </header>
-        <ol className="checkout-progress" aria-label="Checkout progress">
-          <li aria-current={!checkoutOrder ? 'step' : undefined}>
-            <span>1</span> Delivery address
-          </li>
-          <li aria-current={checkoutOrder ? 'step' : undefined}>
-            <span>2</span> Payment method
-          </li>
-          <li>
-            <span>3</span> Review your order
-          </li>
-        </ol>
-        <p className="checkout-test-notice" role="status">
-          Online payments are in test mode. Cash on Delivery orders are payable on
-          delivery.
-        </p>
-        <div className="own-checkout-grid">
-          <div className="own-checkout-main">
-            <div className="rbt-checkout-wrapper-box next-panel checkout-step-card">
-              <h2 className="checkout-step-heading">
-                <span>1</span> Delivery address
-              </h2>
-              <form id="checkout-delivery-form" onSubmit={submit}>
-                <fieldset
-                  disabled={busy || !!checkoutOrder}
-                  style={{ border: 0, padding: 0 }}
-                >
-                  <Field
-                    label="Full name"
-                    name="name"
-                    defaultValue={profile.data?.name || ''}
-                    autoComplete="name"
-                  />
-                  <Field
-                    label="Phone number"
-                    name="phone"
-                    type="tel"
-                    defaultValue={profile.data?.mobile_number || ''}
-                    autoComplete="tel"
-                  />
-                  <fieldset className="checkout-address-options">
-                    <legend>Choose a delivery address</legend>
-                    {rows.map((address) => (
-                      <label
-                        key={address.id}
-                        className={String(address.id) === selection ? 'selected' : ''}
-                      >
-                        <input
-                          type="radio"
-                          name="delivery_choice"
-                          value={address.id}
-                          checked={String(address.id) === selection}
-                          onChange={() => setSelection(String(address.id))}
-                        />
-                        <div>
-                          <strong>{address.label || 'Saved address'}</strong>
-                          <p>{addressText(address)}</p>
-                          {address.is_default && <small>Default address</small>}
-                        </div>
-                      </label>
-                    ))}
-                    <label className={!selection ? 'selected' : ''}>
-                      <input
-                        type="radio"
-                        name="delivery_choice"
-                        value=""
-                        checked={!selection}
-                        onChange={() => setSelection('')}
-                      />
-                      <strong>Add a new delivery address</strong>
-                    </label>
-                  </fieldset>
-                  {!selection && <AddressFields />}
-                  <p>
-                    Choose your payment method below. Your order is confirmed after
-                    verification.
-                  </p>
-                  {error && (
-                    <p role="alert" className="next-error">
-                      {error}
-                    </p>
-                  )}
-                  <Button
-                    type="submit"
-                    disabled={
-                      busy ||
-                      couponBusy ||
-                      (paymentMode === 'cod'
-                        ? !gateway.data?.cod_enabled
-                        : !gateway.data?.configured)
-                    }
-                  >
-                    {busy
-                      ? 'Preparing your order…'
-                      : paymentMode === 'cod'
-                        ? 'Place Cash on Delivery order'
-                        : 'Continue to payment'}
-                  </Button>
-                </fieldset>
-              </form>
-            </div>
-            <CheckoutPayment
-              codEnabled={!!gateway.data?.cod_enabled}
-              onMethodChange={setPaymentMode}
-              order={checkoutOrder}
-              configured={!!gateway.data?.configured}
-              onPaid={async (id) => {
-                await refreshCart().catch(() => {});
-                router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
-              }}
-            />
-            <section className="next-panel checkout-step-card checkout-review">
-              <h2 className="checkout-step-heading">
-                <span>3</span> Review your order
-              </h2>
-              <Link href="/cart/">Change items or quantities</Link>
-              {items.map((item) => (
-                <article key={item.id}>
-                  <div className="checkout-item-image" aria-hidden="true">
-                    ▣
-                  </div>
-                  <div>
-                    <h3>
-                      {item.product_name ||
-                        (typeof item.product === 'object'
-                          ? item.product.name
-                          : item.product) ||
-                        'Product'}
-                    </h3>
-                    <p>
-                      {[
-                        item.size || item.variant?.size,
-                        item.color || item.variant?.color,
-                      ]
-                        .filter(Boolean)
-                        .join(' / ')}
-                    </p>
-                    <strong>{money(item.price)}</strong>
-                    <p>Quantity: {item.quantity}</p>
-                  </div>
-                  <strong>{money(Number(item.price) * Number(item.quantity))}</strong>
-                </article>
-              ))}
-            </section>
-          </div>
-          <aside className="own-checkout-sidebar">
-            <CheckoutSummary
-              paymentMode={paymentMode}
-              items={items}
-              quote={quote}
-              order={checkoutOrder}
-              busy={busy}
-              disabled={
-                busy ||
-                couponBusy ||
-                (paymentMode === 'cod'
-                  ? !gateway.data?.cod_enabled
-                  : !gateway.data?.configured)
-              }
-            />
-
-            <form className="next-panel market-coupon-form" onSubmit={applyCoupon}>
-              <h2 className="h5">Coupon code</h2>
-              <label htmlFor="coupon-code">Have a coupon? Enter it below.</label>
-              <input
-                id="coupon-code"
-                value={coupon}
-                onChange={(e) => {
-                  setCoupon(e.target.value);
-                  setQuote(null);
-                  setCouponMessage('');
-                }}
-                maxLength={40}
-                autoCapitalize="characters"
-                autoComplete="off"
-                disabled={busy || couponBusy || !!checkoutOrder}
-                placeholder="Enter coupon code"
+    <CheckoutShell
+      at={step === 3 ? 3 : 2}
+      items={items}
+      side={
+        <>
+          <CheckoutSummary items={items} quote={quote} order={checkoutOrder} />
+          <CouponBox state={couponState} locked={locked} />
+        </>
+      }
+    >
+      <AccStep n={1} title="Login" done note={`Signed in as ${session.email || 'customer'}`} />
+      <AccStep
+        n={2}
+        title="Delivery address"
+        open={step === 2}
+        done={step === 3}
+        note={
+          step === 3
+            ? chosen
+              ? `${chosen.label || 'Saved address'}: ${addressText(chosen)}`
+              : 'New address'
+            : undefined
+        }
+        action={
+          step === 3 &&
+          !locked && (
+            <button type="button" className="pg-btn-outline pg-sm" onClick={() => goTo(2)}>
+              Change
+            </button>
+          )
+        }
+      >
+        <form id="checkout-delivery-form" onSubmit={submit}>
+          <fieldset disabled={locked} className="pg-plain">
+            <div className="pg-two">
+              <Field
+                label="Full name"
+                name="name"
+                defaultValue={profile.data?.name || ''}
+                autoComplete="name"
               />
-              <Button
-                type="submit"
-                small
-                secondary
-                disabled={couponBusy || busy || !!checkoutOrder || !coupon.trim()}
-              >
-                {couponBusy ? 'Checking…' : 'Apply coupon'}
-              </Button>
-              {quote && (
-                <div>
-                  <p>Discount: −{money(quote.discount)}</p>
-                  <strong>Payable: {money(quote.total)}</strong>
-                  <button
-                    type="button"
-                    disabled={busy || !!checkoutOrder}
-                    onClick={() => {
-                      setQuote(null);
-                      setCoupon('');
-                      setCouponMessage('');
-                    }}
-                  >
-                    Remove coupon
-                  </button>
-                </div>
-              )}
-              {couponMessage && <p role="status">{couponMessage}</p>}
-            </form>
-          </aside>
+              <Field
+                label="Phone number"
+                name="phone"
+                type="tel"
+                defaultValue={profile.data?.mobile_number || ''}
+                autoComplete="tel"
+              />
+            </div>
+            <fieldset className="pg-plain" role="radiogroup">
+              <legend className="visually-hidden">Choose a delivery address</legend>
+              {rows.map((address) => (
+                <RadioCard
+                  key={address.id}
+                  name="delivery_choice"
+                  value={address.id}
+                  checked={String(address.id) === selection}
+                  onChange={() => setSelection(String(address.id))}
+                  title={
+                    <>
+                      {address.label || 'Saved address'}
+                      {address.is_default && <em className="pg-tag">Default</em>}
+                    </>
+                  }
+                  sub={addressText(address)}
+                />
+              ))}
+              <RadioCard
+                name="delivery_choice"
+                value=""
+                checked={!selection}
+                onChange={() => setSelection('')}
+                title="Add a new delivery address"
+              />
+            </fieldset>
+            {!selection && (
+              <div className="pg-newaddr">
+                <AddressFields />
+              </div>
+            )}
+            <button type="button" className="pg-btn-primary" onClick={toPayment}>
+              Deliver here
+            </button>
+          </fieldset>
+        </form>
+      </AccStep>
+      <AccStep n={3} title="Payment" open={step === 3} disabled={step !== 3}>
+        <div role="radiogroup" aria-label="Payment method">
+          <RadioCard
+            name="payment_mode"
+            value="prepaid"
+            checked={paymentMode === 'prepaid'}
+            onChange={() => setPaymentMode('prepaid')}
+            disabled={locked}
+            title="Pay online"
+            sub="You'll choose UPI, card or net banking on PayU's secure page."
+          />
+          {gateway.data?.cod_enabled && (
+            <RadioCard
+              name="payment_mode"
+              value="cod"
+              checked={paymentMode === 'cod'}
+              onChange={() => setPaymentMode('cod')}
+              disabled={locked}
+              title="Cash on Delivery"
+              sub="Pay when it arrives"
+            />
+          )}
         </div>
-      </div>
-    </section>
+        <p className="pg-ck-note" role="status">
+          {gateway.data?.mode === 'test' && 'Online payments are in test mode. '}
+          Cash on Delivery orders are payable on delivery.
+        </p>
+        {error && (
+          <p role="alert" className="next-error">
+            {error}
+          </p>
+        )}
+        {!checkoutOrder && (
+          <button
+            type="submit"
+            form="checkout-delivery-form"
+            className="pg-btn-primary pg-wide"
+            disabled={
+              busy ||
+              couponBusy ||
+              (paymentMode === 'cod'
+                ? !gateway.data?.cod_enabled
+                : !gateway.data?.configured)
+            }
+          >
+            {busy
+              ? 'Preparing your order…'
+              : paymentMode === 'cod'
+                ? 'Place order'
+                : 'Continue to payment'}
+          </button>
+        )}
+        {paymentMode === 'prepaid' && (
+          <CheckoutPayment
+            order={checkoutOrder}
+            configured={!!gateway.data?.configured}
+            onPaid={async (id) => {
+              await syncCart();
+              router.push('/checkout-thankyou/?order_id=' + encodeURIComponent(id));
+            }}
+          />
+        )}
+        <p className="pg-sum-note">
+          By continuing, you agree to our <Link href="/terms-policy/">terms</Link> and{' '}
+          <Link href="/return-policy/">return policy</Link>.
+        </p>
+      </AccStep>
+    </CheckoutShell>
   );
 }
 function PaymentReturn({ orderId }) {
@@ -396,7 +410,7 @@ function PaymentReturn({ orderId }) {
   if (error)
     return (
       <section className="container next-panel">
-        <h1>Check test payment status</h1>
+        <h1>Check payment status</h1>
         <p role="alert">{error}</p>
         <Button onClick={() => setRetry((value) => value + 1)}>Check again</Button>{' '}
         <Link href="/my-order-history/">My orders</Link>
@@ -406,13 +420,27 @@ function PaymentReturn({ orderId }) {
 }
 export default function Checkout() {
   const query = useSearchParams();
+  const { session, ready } = useStore();
   const returning = query.get('payu_order_id');
-  return (
-    <AuthGate>
-      {returning ? <PaymentReturn orderId={returning} /> : <CheckoutContent />}
-    </AuthGate>
+  // verifying a PayU return needs the customer's session, so that path keeps the sign-in redirect
+  if (returning)
+    return (
+      <AuthGate>
+        <PaymentReturn orderId={returning} />
+      </AuthGate>
+    );
+  if (!ready) return <Loading text="Preparing checkout…" />;
+  return session && !session.seller ? (
+    <CheckoutContent />
+  ) : (
+    <SignedOutCheckout seller={!!session?.seller} />
   );
 }
+const CONFETTI = Array.from({ length: 18 }, (_, n) => ({
+  left: `${(n * 37) % 100}%`,
+  background: ['var(--pg-blue)', 'var(--pg-orange)', '#2e7d32', 'var(--pg-badge)'][n % 4],
+  animationDelay: `${(n % 6) * 0.12}s`,
+}));
 export function ThankYou() {
   const query = useSearchParams();
   const [reference, setReference] = useState('');
@@ -435,13 +463,27 @@ export function ThankYou() {
         ) === id,
     );
   }, [id, cod]);
+  useEffect(() => {
+    if (verified) forgetCoupon();
+  }, [verified]);
   return (
     <AuthGate>
-      <section className="rbt-section-gap2">
-        <div className="container text-center">
-          <h1 className="h3">
-            {verified ? 'Thank you for your order!' : 'Check your order status'}
-          </h1>
+      <section className="pg-ck container">
+        <div className="pg-done">
+          {verified && (
+            <div className="pg-confetti" aria-hidden="true">
+              {CONFETTI.map((style, n) => (
+                <i key={n} style={style} />
+              ))}
+            </div>
+          )}
+          {verified && (
+            <svg className="pg-tick" viewBox="0 0 52 52" aria-hidden="true">
+              <circle cx="26" cy="26" r="24" />
+              <path d="M15 27l7 7 15-16" />
+            </svg>
+          )}
+          <h1>{verified ? 'Order placed!' : 'Check your order status'}</h1>
           <p>
             {verified
               ? cod
@@ -449,12 +491,39 @@ export function ThankYou() {
                 : `Payment for your order${reference ? ' ' + reference : ''} has been verified.`
               : 'Open My orders for the latest payment and delivery status.'}
           </p>
-          <Link className="rbt-btn" href="/my-order-history/">
-            My orders
-          </Link>{' '}
-          <Link className="rbt-btn rbt-btn-border" href="/shop/">
-            Continue shopping
-          </Link>
+          {verified && (
+            <>
+              <dl className="pg-oref">
+                <div>
+                  <dt>Order ID</dt>
+                  <dd>{reference || 'See My orders'}</dd>
+                </div>
+                <div>
+                  <dt>Paid by</dt>
+                  <dd>{cod ? 'Cash on Delivery' : 'Online (PayU)'}</dd>
+                </div>
+              </dl>
+              <ol className="pg-otrack" aria-label="Order progress">
+                {['Ordered', 'Packed', 'Shipped', 'Delivered'].map((name, n) => (
+                  <li
+                    key={name}
+                    className={n ? '' : 'on'}
+                    aria-current={n ? undefined : 'step'}
+                  >
+                    {name}
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+          <div className="pg-done-actions">
+            <Link className="pg-btn-primary" href="/my-order-history/">
+              Track order
+            </Link>
+            <Link className="pg-btn-outline" href="/">
+              Continue shopping
+            </Link>
+          </div>
         </div>
       </section>
     </AuthGate>

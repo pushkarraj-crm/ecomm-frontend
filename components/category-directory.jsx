@@ -12,7 +12,7 @@ import { useResource } from './store-provider';
 import { Empty, ErrorState, Loading } from './ui';
 import CategoryArt from './category-art';
 const directoryUrl = (id) =>
-  '/home/categories' + (id ? '?category=' + encodeURIComponent(id) : '');
+  '/home/categories/' + (id ? '?category=' + encodeURIComponent(id) : '');
 const shopUrl = categoryUrl;
 export default function CategoryDirectory() {
   const resource = useResource('/products/categories/', { public: true }),

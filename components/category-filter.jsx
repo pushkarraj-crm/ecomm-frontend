@@ -2,11 +2,12 @@
 import { useRef, useEffect, useState } from 'react';
 import {
   categoryBranchIds,
+  matchesCategory,
   orderedCategories,
   toggleCategoryBranch,
 } from '@/lib/categories.mjs';
-function CategoryNode({ category, selected, inherited, onToggle }) {
-  const children = category.children || [],
+function CategoryNode({ category, selected, inherited, onToggle, term }) {
+  const children = (category.children || []).filter((c) => matchesCategory(c, term)),
     explicit = selected.has(String(category.id)),
     covered = inherited || explicit;
   const descendantSelected = categoryBranchIds(category).some((id) => selected.has(id));
@@ -33,7 +34,7 @@ function CategoryNode({ category, selected, inherited, onToggle }) {
           <button
             type="button"
             aria-label={(expanded ? 'Collapse ' : 'Expand ') + category.name}
-            aria-expanded={expanded}
+            aria-expanded={!!term || expanded}
             aria-controls={id + '-children'}
             onClick={() => setExpanded((value) => !value)}
           >
@@ -41,7 +42,7 @@ function CategoryNode({ category, selected, inherited, onToggle }) {
           </button>
         )}
       </div>
-      {children.length > 0 && expanded && (
+      {children.length > 0 && (expanded || term) && (
         <ul id={id + '-children'}>
           {children.map((child) => (
             <CategoryNode
@@ -50,6 +51,7 @@ function CategoryNode({ category, selected, inherited, onToggle }) {
               selected={selected}
               inherited={covered}
               onToggle={onToggle}
+              term={term}
             />
           ))}
         </ul>
@@ -66,6 +68,10 @@ export default function CategoryFilter({
   retry,
 }) {
   const chosen = new Set(selected);
+  const [term, setTerm] = useState(''),
+    [showAll, setShowAll] = useState(false);
+  const top = orderedCategories(categories).filter((c) => matchesCategory(c, term));
+  const shown = term || showAll ? top : top.filter((c, i) => i < 6 || categoryBranchIds(c).some((id) => chosen.has(id)));
   return (
     <details className="market-category-filter" open>
       <summary>
@@ -92,14 +98,23 @@ export default function CategoryFilter({
               </button>
             )}
           </div>
+          <input
+            type="search"
+            className="market-category-filter-search"
+            aria-label="Search categories"
+            placeholder="Search categories"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+          />
           <div className="market-category-filter-scroll">
             <ul>
-              {orderedCategories(categories).map((category) => (
+              {shown.map((category) => (
                 <CategoryNode
                   key={category.id}
                   category={category}
                   selected={chosen}
                   inherited={false}
+                  term={term}
                   onToggle={(id) =>
                     onChange(toggleCategoryBranch(categories, selected, id))
                   }
@@ -107,7 +122,17 @@ export default function CategoryFilter({
               ))}
             </ul>
             {!categories.length && <p>No categories available.</p>}
+            {categories.length > 0 && !top.length && <p>No matching categories.</p>}
           </div>
+          {!term && top.length > 6 && (
+            <button
+              type="button"
+              className="market-category-filter-more"
+              onClick={() => setShowAll((v) => !v)}
+            >
+              {showAll ? 'Show fewer' : 'Show all categories'}
+            </button>
+          )}
         </>
       )}
     </details>

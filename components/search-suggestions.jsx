@@ -9,7 +9,8 @@ import MarketIcon from './market-icon';
 export default function SearchSuggestions({ categories = [] }) {
   const [value, setValue] = useState(''),
     [results, setResults] = useState({ query: '', items: [] }),
-    [open, setOpen] = useState(false);
+    [open, setOpen] = useState(false),
+    [category, setCategory] = useState('');
   const pathname = usePathname(),
     router = useRouter(),
     term = value.trim();
@@ -42,9 +43,12 @@ export default function SearchSuggestions({ categories = [] }) {
     event.preventDefault();
     setOpen(false);
     const directory = /^\/(home\/categories|shop-by-categories)\/?$/.test(pathname);
+    const params = new URLSearchParams();
+    if (term) params.set('search', term);
+    if (category && !directory) params.set('category', category);
+    const query = params.toString();
     router.push(
-      (directory ? '/home/categories' : '/shop/') +
-        (term ? '?search=' + encodeURIComponent(term) : ''),
+      (directory ? '/home/categories/' : '/shop/') + (query ? '?' + query : ''),
     );
   }
   return (
@@ -60,9 +64,19 @@ export default function SearchSuggestions({ categories = [] }) {
         if (event.key === 'Escape') setOpen(false);
       }}
     >
-      <button type="submit" aria-label="Search products and categories">
-        <MarketIcon name="search" />
-      </button>
+      <select
+        className="pg-search-select"
+        aria-label="Search in category"
+        value={category}
+        onChange={(event) => setCategory(event.target.value)}
+      >
+        <option value="">All</option>
+        {categories.map((item) => (
+          <option key={item.id} value={item.id}>
+            {item.name}
+          </option>
+        ))}
+      </select>
       <input
         type="search"
         name="search"
@@ -83,6 +97,9 @@ export default function SearchSuggestions({ categories = [] }) {
         }}
         onFocus={() => setOpen(true)}
       />
+      <button type="submit" aria-label="Search products and categories">
+        <MarketIcon name="search" />
+      </button>
       {open &&
         term.length >= 2 &&
         (categoryOptions.length > 0 || products.length > 0) && (
@@ -108,7 +125,7 @@ export default function SearchSuggestions({ categories = [] }) {
                 ))}
                 <Link
                   className="market-search-all-categories"
-                  href={'/home/categories?search=' + encodeURIComponent(term)}
+                  href={'/home/categories/?search=' + encodeURIComponent(term)}
                   onClick={() => setOpen(false)}
                 >
                   See all matching categories →

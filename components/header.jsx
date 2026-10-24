@@ -6,7 +6,6 @@ import { useResource, useStore } from './store-provider';
 import ThemeToggle from './theme-toggle';
 import MarketIcon from './market-icon';
 import SearchSuggestions from './search-suggestions';
-import DeliveryCheck from './delivery-check';
 import ProfileMenu from './profile-menu';
 import CategoryNavbar from './category-navbar';
 export default function Header() {
@@ -34,57 +33,56 @@ export default function Header() {
       document.removeEventListener('keydown', escape);
     };
   }, []);
-  const { session, cart } = useStore();
+  const { session, cartCount: count, codEnabled } = useStore();
   const categories = useResource('/products/categories/', { public: true });
-  const count = (cart?.items || []).reduce((n, i) => n + Number(i.quantity), 0);
+  const list = itemsOf(categories.data);
   return (
     <header
-      className="market-header"
+      className="market-header pg-header"
       ref={header}
       onClick={(e) => {
         if (e.target.closest('a')) closeMenus();
       }}
     >
-      <div className="market-header-main">
-        <Link href="/" className="market-wordmark" aria-label="Unimart home">
-          <strong>unimart</strong>
-          <span>everyday, for you</span>
+      <div className="pg-util">
+        <div>
+          <span>🚚 Free delivery</span>
+          {codEnabled && <span>💵 Cash on Delivery</span>}
+        </div>
+        <nav aria-label="Quick links">
+          <a href={SELLER_APP_URL + '/login'}>Seller login</a>
+          <a href={SELLER_APP_URL + '/signup'}>Sell on Prigamart</a>
+          <Link href="/my-order-history/">Track order</Link>
+          <Link href="/help-center/">Help</Link>
+        </nav>
+      </div>
+      <div className="pg-main">
+        <Link href="/" className="pg-logo" aria-label="Prigamart home">
+          Priga<b>mart</b>
         </Link>
-        <SearchSuggestions categories={itemsOf(categories.data)} />
-        <div className="market-header-actions">
-          <a
-            className="market-seller-login"
-            href={SELLER_APP_URL + '/login'}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label="Seller login (opens in a new tab)"
-          >
-            <MarketIcon name="store" size={18} /> Seller login{' '}
-            <span aria-hidden="true">↗</span>
-          </a>
+        <SearchSuggestions categories={list} />
+        <div className="pg-actions">
           <ThemeToggle />
           <ProfileMenu key={session?.email || 'guest'} />
-          <Link className="market-orders-shortcut" href="/my-order-history/">
-            <span>Returns</span>
-            <strong>&amp; Orders</strong>
+          <Link className="pg-action" href="/wishlist/" aria-label="Wishlist">
+            <MarketIcon name="heart" size={22} />
+            <span className="pg-lbl">Wishlist</span>
           </Link>
-          <Link
-            className="market-cart-shortcut"
-            href="/cart/"
-            aria-label={`Cart, ${count} items`}
-          >
-            <span className="market-cart-symbol">
-              <MarketIcon name="cart" size={32} />
-              <span className="market-cart-count">{count}</span>
+          <Link className="pg-action" href="/cart/" aria-label={`Cart, ${count} items`}>
+            <span className="pg-cart-icon">
+              <MarketIcon name="cart" size={24} />
+              <span className="pg-badge">{count}</span>
             </span>
-            <strong>Cart</strong>
+            <span className="pg-lbl">Cart</span>
           </Link>
         </div>
       </div>
-      <div className="market-location-row">
-        <DeliveryCheck compact />
+      <div className="pg-r3">
+        <Link className="pg-all" href="/home/categories/">
+          ☰ All categories
+        </Link>
+        <CategoryNavbar categories={list} />
       </div>
-      <CategoryNavbar categories={itemsOf(categories.data)} />
     </header>
   );
 }

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  PAYU_ACTIONS,
   checkedPayUFields,
   createPayUOrder,
   verifyPayUOrder,
@@ -42,13 +43,36 @@ test('custom payment form only accepts PayU test endpoint and approved fields', 
         ...sample,
         payment: { ...sample.payment, action: 'https://attacker.test' },
       }),
-    /Only test/,
+    /Unsupported/,
   );
   assert.throws(
     () =>
       checkedPayUFields({ ...sample, payment: { ...sample.payment, mode: 'live' } }),
-    /Only test/,
+    /Unsupported/,
   );
+  assert.throws(
+    () =>
+      checkedPayUFields({ ...sample, payment: { ...sample.payment, mode: 'x' } }),
+    /Unsupported/,
+  );
+});
+const live = {
+  ...sample,
+  payment: { ...sample.payment, mode: 'live', action: PAYU_ACTIONS.live },
+};
+test('live mode accepted only with the live URL; output has exactly ten fields', async () => {
+  const fields = checkedPayUFields({
+    ...live,
+    payment: { ...live.payment, fields: { ...live.payment.fields, pg: 'CC' } },
+  });
+  assert.deepEqual(Object.keys(fields).sort(), Object.keys(sample.payment.fields).sort());
+  assert.equal(Object.keys(fields).length, 10);
+  globalThis.fetch = async () => new Response(JSON.stringify(live));
+  assert.equal((await createPayUOrder({})).order_id, 12);
+  globalThis.fetch = async () =>
+    new Response(JSON.stringify({ status: 'paid', order_id: 12, mode: 'live' }));
+  globalThis.sessionStorage = { setItem() {} };
+  assert.equal(await verifyPayUOrder(12), 12);
 });
 test('payment verification requires paid status and matching order before confirmation', async () => {
   const saved = [];

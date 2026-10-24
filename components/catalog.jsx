@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { productUrl } from '@/lib/product-url.mjs';
+import { discountPercent } from '@/lib/pricing.mjs';
 import { useRouter, useSearchParams, usePathname } from 'next/navigation';
 import {
   catalogQuery,
@@ -11,10 +12,13 @@ import {
   productImages,
 } from '@/lib/api.mjs';
 import { useResource, useStore } from './store-provider';
-import { Empty, ErrorState, Loading, Pager } from './ui';
+import { Empty, ErrorState, Loading } from './ui';
 import MarketIcon from './market-icon';
-import CategoryFilter from './category-filter';
+import ProductFeed from './product-feed';
+import ListingFilters, { Sheet } from './listing-filters';
+import { SORTS, appliedFilters, removeFilter } from '@/lib/listing-query.mjs';
 import {
+  orderedCategories,
   selectedCategoryIds,
   catalogLocation,
   categoryPath,
@@ -31,6 +35,7 @@ export function ProductCard({ product }) {
       (v) => Number(v.price) === Number(price) && Number(v.stock) > 0,
     ) || (product.variants || []).find((v) => Number(v.price) === Number(price));
   const original = Number(pricedVariant?.original_price);
+  const off = discountPercent(price, original);
   const inStock = (product.variants || []).some((variant) => Number(variant.stock) > 0);
   return (
     <article className="store-product">
@@ -49,6 +54,7 @@ export function ProductCard({ product }) {
             <span className="next-image-placeholder">Image unavailable</span>
           )}
         </Link>
+        {off > 0 && <span className="store-product-off">−{off}%</span>}
         <button
           type="button"
           className="store-product-wish"
@@ -69,12 +75,7 @@ export function ProductCard({ product }) {
         </h3>
         <div className="store-product-price">
           <strong>{price == null ? 'Price unavailable' : money(price)}</strong>
-          {price != null && original > Number(price) && (
-            <>
-              <del>{money(original)}</del>
-              <span>{Math.round((1 - Number(price) / original) * 100)}% off</span>
-            </>
-          )}
+          {off > 0 && <del>{money(original)}</del>}
         </div>
         {Number(product.review_count) > 0 && product.average_rating != null && (
           <span className="store-product-rating">
@@ -98,63 +99,98 @@ export function ProductCard({ product }) {
           {inStock ? 'In stock' : 'Out of stock'}
         </p>
         <Link className="store-product-action" href={url}>
-          {inStock ? 'Choose options' : 'View product'}{' '}
-          <span aria-hidden="true">→</span>
+          {inStock ? 'View options' : 'View product'}
         </Link>
       </div>
     </article>
   );
 }
 
-export default function Catalog({
-  home = false,
-  title = 'Products for you',
-  limit = 24,
-  category: routeCategory = null,
-}) {
+const FILTER_KEYS = [
+  'category',
+  'category_ids',
+  'seller',
+  'min_price',
+  'max_price',
+  'size',
+  'color',
+  'in_stock',
+  'min_rating',
+];
+
+function HomeCatalog({ title, limit }) {
+  const resource = useResource(
+    '/products/?' + catalogQuery({ sort: 'newest', pageSize: limit }),
+    { public: true },
+  );
+  return (
+    <section className="market-catalog is-home">
+      <div className="container">
+        <div className="market-section-heading">
+          <h2>{title}</h2>
+        </div>
+        {resource.loading ? (
+          <Loading text="Loading products…" />
+        ) : resource.error ? (
+          <ErrorState error={resource.error} retry={resource.reload} />
+        ) : !itemsOf(resource.data).length ? (
+          <Empty title="No products found">
+            <p>Try another search or adjust your filters.</p>
+          </Empty>
+        ) : (
+          <div className="market-product-grid">
+            {itemsOf(resource.data).map((p) => (
+              <ProductCard key={p.id} product={p} />
+            ))}
+          </div>
+        )}
+        <div className="text-center mt--32">
+          <Link className="market-outline-button" href="/shop/">
+            Explore all products →
+          </Link>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Listing({ routeCategory }) {
   const searchParams = useSearchParams(),
     router = useRouter(),
     pathname = usePathname();
+  const [count, setCount] = useState(null);
+  const [sheet, setSheet] = useState(null); // 'sort' | 'filter' | null
+  const [phone, setPhone] = useState(false);
+  const base = useRef('');
+  const [draft, setDraft] = useState(null); // phone filter-sheet selection, applied on close
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => {
+      setPhone(mq.matches);
+      if (!mq.matches) setSheet(null);
+    };
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
   const query = new URLSearchParams(searchParams);
   if (routeCategory && !query.has('category') && !query.has('category_ids'))
     query.set('category', String(routeCategory.id));
-  const page = Math.max(1, Number(query.get('page')) || 1),
-    sort = query.get('sort') || 'newest',
-    search = home ? '' : query.get('search') || '';
-  const params = new URLSearchParams(
-    catalogQuery({
-      search,
-      sort: home ? 'newest' : sort,
-      page: home ? 1 : page,
-      pageSize: home ? limit : query.get('page_size') || 24,
-    }),
-  );
-  if (!home)
-    for (const key of [
-      'category',
-      'category_ids',
-      'seller',
-      'min_price',
-      'max_price',
-      'size',
-      'color',
-      'in_stock',
-      'min_rating',
-    ])
-      if (query.get(key)) params.set(key, query.get(key));
-  const resource = useResource('/products/?' + params, { public: true });
-  const categories = useResource(home ? null : '/products/categories/', {
-    public: true,
-  });
-  const selectedCategories = selectedCategoryIds(query);
+  const sort = SORTS.some((s) => s.value === query.get('sort')) ? query.get('sort') : 'newest',
+    search = query.get('search') || '';
+  const feedParams = new URLSearchParams({ sort });
+  if (search.trim()) feedParams.set('search', search.trim().slice(0, 100));
+  for (const key of FILTER_KEYS) if (query.get(key)) feedParams.set(key, query.get(key));
+  const categories = useResource('/products/categories/', { public: true });
   const categoryTree = itemsOf(categories.data);
-  const selectedPath =
-    selectedCategories.length === 1
-      ? categoryPath(categoryTree, selectedCategories[0])
-      : [];
+  const selected = selectedCategoryIds(query);
+  const selectedPath = selected.length === 1 ? categoryPath(categoryTree, selected[0]) : [];
+  const current = selectedPath.at(-1) || (selected.length ? null : routeCategory);
   const queryString = query.toString();
+  // While the phone filter sheet is open, don't navigate away (it would remount and close the sheet).
+  const hold = phone && sheet === 'filter';
   useEffect(() => {
-    if (home || !categories.data) return;
+    if (!categories.data || hold) return;
     const destination = catalogLocation(
       itemsOf(categories.data),
       new URLSearchParams(queryString),
@@ -167,221 +203,213 @@ export default function Catalog({
     ) {
       router.replace(destination, { scroll: false });
     }
-  }, [home, categories.data, queryString, pathname, searchParams, router]);
+  }, [categories.data, hold, queryString, pathname, searchParams, router]);
 
-  function changeCategories(ids) {
-    const next = new URLSearchParams(query);
-    next.delete('category');
-    next.delete('category_ids');
-    if (ids.length) next.set('category_ids', ids.join(','));
-    next.set('page', '1');
-    router.push(catalogLocation(categoryTree, next));
+  // Phone sheet: edits stay local (any URL change to /shop/?category_ids=<one> would be
+  // redirected server-side and remount the page); they are pushed when the sheet closes.
+  const go = (next) => {
+    if (hold) return setDraft(next.toString());
+    router.push(catalogLocation(categoryTree, next), { scroll: false });
+  };
+  function openFilter() {
+    base.current = query.toString();
+    setDraft(base.current);
+    setSheet('filter');
   }
-  function change(values) {
-    const next = new URLSearchParams(query);
-    for (const [k, v] of Object.entries(values)) next.set(k, String(v));
-    router.push(catalogLocation(categoryTree, next));
+  function closeFilter() {
+    const d = draft;
+    setSheet(null);
+    setDraft(null);
+    // Skip if the URL moved (Back/external) while the sheet was open: the draft is stale.
+    if (d != null && d !== base.current && query.toString() === base.current)
+      router.push(catalogLocation(categoryTree, new URLSearchParams(d)), { scroll: false });
   }
-  function applyFilters(e) {
-    e.preventDefault();
+  const sheetQuery = hold && draft != null ? new URLSearchParams(draft) : query;
+  function clearAll() {
     const next = new URLSearchParams();
-    for (const [key, value] of new FormData(e.currentTarget))
-      if (String(value).trim()) next.set(key, String(value));
-    next.set('page', '1');
-    router.push(catalogLocation(categoryTree, next));
+    if (search) next.set('search', search);
+    if (query.get('sort')) next.set('sort', query.get('sort'));
+    go(next);
   }
+  function setSort(value) {
+    const next = new URLSearchParams(query);
+    next.set('sort', value);
+    next.delete('page');
+    go(next);
+    setSheet(null);
+  }
+  const chips = appliedFilters(
+    sheetQuery,
+    (id) => categoryPath(categoryTree, id).at(-1)?.name,
+  );
+  const picks = current
+    ? current.children?.length
+      ? current.children
+      : (selectedPath.at(-2)?.children ?? [])
+    : orderedCategories(categoryTree);
+  const title = search
+    ? `Results for “${search}”`
+    : current?.name || (selected.length > 1 ? 'Selected categories' : 'All products');
+  const filters = (
+    <ListingFilters query={sheetQuery} categories={categories} onChange={go} />
+  );
+  const empty = (
+    <div className="pg-empty">
+      <p>No products match these filters</p>
+      <button type="button" className="pg-btn-outline" onClick={clearAll}>
+        Clear filters
+      </button>
+    </div>
+  );
   return (
-    <section className={`market-catalog ${home ? 'is-home' : ''}`}>
+    <section className="market-catalog pg-listing">
       <div className="container">
-        {!home && selectedPath.length > 0 && (
-          <nav className="market-category-breadcrumb" aria-label="Category breadcrumb">
-            <Link href="/">Home</Link>
-            <span aria-hidden="true">/</span>
-            {selectedPath.map((category, index) => (
-              <span key={category.id}>
-                <Link
-                  href={categoryUrl(category)}
-                  aria-current={index === selectedPath.length - 1 ? 'page' : undefined}
-                >
-                  {category.name}
-                </Link>
-                {index < selectedPath.length - 1 && <span aria-hidden="true"> / </span>}
+        <nav className="pg-crumbs" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          {selectedPath.length > 0 ? (
+            selectedPath.map((c, i) => (
+              <span key={c.id}>
+                <i aria-hidden="true">›</i>
+                {i < selectedPath.length - 1 ? (
+                  <Link href={categoryUrl(c)}>{c.name}</Link>
+                ) : (
+                  <b aria-current="page">{c.name}</b>
+                )}
               </span>
-            ))}
-          </nav>
-        )}
-        <div className="market-section-heading">
-          <h2>
-            {home
-              ? title
-              : search
-                ? `Results for “${search}”`
-                : selectedPath.at(-1)?.name ||
-                  routeCategory?.name ||
-                  'Products for you'}
-          </h2>
-          {!home && (
-            <label className="market-sort">
-              Sort by:{' '}
-              <select
-                aria-label="Sort products"
-                value={sort}
-                onChange={(e) => change({ sort: e.target.value, page: 1 })}
-              >
-                {[
-                  ['newest', 'Newest arrivals'],
-                  ['price_asc', 'Price: low to high'],
-                  ['price_desc', 'Price: high to low'],
-                  ['name_asc', 'Name: A to Z'],
-                  ['name_desc', 'Name: Z to A'],
-                ].map(([v, t]) => (
-                  <option key={v} value={v}>
-                    {t}
-                  </option>
-                ))}
-              </select>
-            </label>
+            ))
+          ) : (
+            <span>
+              <i aria-hidden="true">›</i>
+              <b aria-current="page">{routeCategory?.name || 'All products'}</b>
+            </span>
           )}
-        </div>
-        <div className={home ? '' : 'market-catalog-layout'}>
-          {!home && (
-            <aside className="market-filter-panel">
-              <div className="market-filter-heading">
-                <h3>Filters</h3>
-                <Link href="/shop/">Clear all</Link>
+        </nav>
+        <div className="pg-plp">
+          {!phone && (
+            <aside className="pg-filters" aria-label="Filters">
+              <div className="pg-fhead">
+                <b>Filters</b>
+                {chips.length > 0 && (
+                  <button type="button" onClick={clearAll}>
+                    Clear all
+                  </button>
+                )}
               </div>
-              <p>
-                {resource.data
-                  ? `${resource.data.count ?? itemsOf(resource.data).length} products`
-                  : 'Find your next favourite'}
-              </p>
-              <form key={query.toString()} onSubmit={applyFilters}>
-                <input type="hidden" name="search" value={search} />
-                <input type="hidden" name="sort" value={sort} />
-                {query.get('seller') && (
-                  <input type="hidden" name="seller" value={query.get('seller')} />
-                )}
-                {selectedCategories.length > 0 && (
-                  <input
-                    type="hidden"
-                    name="category_ids"
-                    value={selectedCategories.join(',')}
-                  />
-                )}
-                <CategoryFilter
-                  categories={itemsOf(categories.data)}
-                  selected={selectedCategories}
-                  onChange={changeCategories}
-                  loading={categories.loading}
-                  error={categories.error}
-                  retry={categories.reload}
-                />
-                <fieldset>
-                  <legend>Price</legend>
-                  <div className="market-price-range">
-                    <input
-                      name="min_price"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      aria-label="Minimum price"
-                      placeholder="Min ₹"
-                      defaultValue={query.get('min_price') || ''}
-                    />
-                    <span>–</span>
-                    <input
-                      name="max_price"
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      aria-label="Maximum price"
-                      placeholder="Max ₹"
-                      defaultValue={query.get('max_price') || ''}
-                    />
-                  </div>
-                </fieldset>
-                <label>
-                  Size
-                  <input
-                    name="size"
-                    maxLength={50}
-                    placeholder="e.g. M, L, Free size"
-                    defaultValue={query.get('size') || ''}
-                  />
-                </label>
-                <label>
-                  Color
-                  <input
-                    name="color"
-                    maxLength={50}
-                    placeholder="e.g. Blue"
-                    defaultValue={query.get('color') || ''}
-                  />
-                </label>
-                <label>
-                  Customer rating
-                  <select
-                    name="min_rating"
-                    defaultValue={query.get('min_rating') || ''}
-                  >
-                    <option value="">All ratings</option>
-                    {[4, 3, 2, 1].map((r) => (
-                      <option key={r} value={r}>
-                        {r} stars & above
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="market-stock-check">
-                  <input
-                    name="in_stock"
-                    type="checkbox"
-                    value="true"
-                    defaultChecked={query.get('in_stock') === 'true'}
-                  />
-                  In stock only
-                </label>
-                <button className="market-shop-button" type="submit">
-                  Apply filters
-                </button>
-              </form>
+              {filters}
             </aside>
           )}
-          <div className="market-catalog-results">
-            {resource.loading ? (
-              <Loading text="Loading products…" />
-            ) : resource.error ? (
-              <ErrorState error={resource.error} retry={resource.reload} />
-            ) : !itemsOf(resource.data).length ? (
-              <Empty title="No products found">
-                <p>Try another search or adjust your filters.</p>
-              </Empty>
-            ) : (
-              <div className="market-product-grid">
-                {itemsOf(resource.data).map((p) => (
-                  <ProductCard key={p.id} product={p} />
+          <div className="pg-plpmain">
+            <h1 className="pg-plphead">
+              {title}
+              {count != null && (
+                <small>
+                  {count.toLocaleString('en-IN')} {count === 1 ? 'product' : 'products'}
+                </small>
+              )}
+            </h1>
+            {picks.length > 0 && (
+              <div className="pg-bubbles">
+                {picks.map((c) => (
+                  <Link key={c.id} href={categoryUrl(c)} className="pg-chip">
+                    {c.name}
+                  </Link>
                 ))}
               </div>
             )}
-            {!home && resource.data && (
-              <Pager
-                page={page}
-                previous={resource.data.previous}
-                next={resource.data.next}
-                change={(page) => change({ page })}
-              />
+            <div className="pg-sortbar" role="group" aria-label="Sort products">
+              <b>Sort by</b>
+              {SORTS.map((s) => (
+                <button
+                  key={s.value}
+                  type="button"
+                  aria-pressed={sort === s.value}
+                  className={sort === s.value ? 'on' : ''}
+                  onClick={() => setSort(s.value)}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <div className="pg-mbar">
+              <button type="button" aria-haspopup="dialog" onClick={() => setSheet('sort')}>
+                ⇅ Sort
+              </button>
+              <button type="button" aria-haspopup="dialog" onClick={openFilter}>
+                ⚙ Filter{chips.length > 0 && <i>{chips.length}</i>}
+              </button>
+            </div>
+            {chips.length > 0 && (
+              <div className="pg-applied">
+                {chips.map((f) => (
+                  <button
+                    key={f.key + f.value}
+                    type="button"
+                    className="pg-applied-chip"
+                    aria-label={`Remove filter ${f.label}`}
+                    onClick={() => go(removeFilter(query, f.key, f.value))}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+                <button type="button" className="pg-applied-clear" onClick={clearAll}>
+                  Clear all
+                </button>
+              </div>
             )}
+            <ProductFeed params={feedParams} onCount={setCount} empty={empty} />
           </div>
         </div>
-        {home && (
-          <div className="text-center mt--32">
-            <Link className="market-outline-button" href="/shop/">
-              Explore all products →
-            </Link>
-          </div>
-        )}
       </div>
+      {phone && sheet === 'sort' && (
+        <Sheet title="Sort by" onClose={() => setSheet(null)}>
+          {SORTS.map((s) => (
+            <label key={s.value} className="pg-rad">
+              <input
+                type="radio"
+                name="pg-sort"
+                checked={sort === s.value}
+                onChange={() => setSort(s.value)}
+              />
+              <span aria-hidden="true" />
+              {s.label}
+            </label>
+          ))}
+        </Sheet>
+      )}
+      {phone && sheet === 'filter' && (
+        <Sheet
+          title="Filters"
+          onClose={closeFilter}
+          footer={
+            <>
+              {chips.length > 0 && (
+                <button type="button" className="pg-btn-outline" onClick={clearAll}>
+                  Clear all
+                </button>
+              )}
+              <button type="button" className="pg-btn-primary" onClick={closeFilter}>
+                Show results
+              </button>
+            </>
+          }
+        >
+          {filters}
+        </Sheet>
+      )}
     </section>
+  );
+}
+
+export default function Catalog({
+  home = false,
+  title = 'Products for you',
+  limit = 24,
+  category: routeCategory = null,
+}) {
+  return home ? (
+    <HomeCatalog title={title} limit={limit} />
+  ) : (
+    <Listing routeCategory={routeCategory} />
   );
 }
 export { default as Categories } from './category-directory';

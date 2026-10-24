@@ -5,6 +5,24 @@ import { getPublicCategories } from '@/lib/category-server.mjs';
 import { catalogLocation, selectedCategoryIds } from '@/lib/categories.mjs';
 import { SELLER_APP_URL } from '@/lib/api.mjs';
 import { sellerRedirects } from '@/lib/site-pages.mjs';
+import { API_BASE, productImages } from '@/lib/api.mjs';
+import { pageTitles, productMeta } from '@/lib/seo.mjs';
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app';
+
+async function productMetadata(id) {
+  try {
+    const response = await fetch(`${API_BASE}/products/${id}/`, {
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) return null;
+    const product = await response.json();
+    return productMeta({ ...product, images: productImages(product) }, SITE_URL);
+  } catch {
+    return null;
+  }
+}
 export const dynamicParams = true;
 export async function generateStaticParams() {
   return (await routes())
@@ -14,9 +32,13 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const page = await getTemplate(slug.join('/'));
+  const known = pageTitles[page?.slug || 'index'];
+  const product = page?.kind === 'product' && page.productId
+    ? await productMetadata(page.productId)
+    : null;
   return {
-    title: page?.title || 'Page not found',
-    ...(/account|checkout|signin|signup|seller|wishlist|my-|notifications/.test(
+    ...(product || known || { title: 'Page not found' }),
+    ...(/account|checkout|signin|signup|seller|wishlist|my-|notifications|cart|reset-password/.test(
       page?.slug || '',
     )
       ? { robots: { index: false, follow: false } }

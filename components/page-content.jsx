@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import Template from './template';
 import TemplateInteractions from './template-interactions';
 import { HomeProducts } from './home-products';
+import PolicyPage from './policy-page';
+import { policyPages } from '@/lib/policies.mjs';
 const Catalog = dynamic(() => import('./catalog'));
 const Product = dynamic(() => import('./product'));
 const Cart = dynamic(() => import('./cart'));
@@ -21,6 +23,7 @@ export default function PageContent({ page }) {
         <HelpCentre />
       </Suspense>
     );
+  if (page.slug in policyPages) return <PolicyPage slug={page.slug} />;
   let content;
   switch (page.kind) {
     case 'home':
