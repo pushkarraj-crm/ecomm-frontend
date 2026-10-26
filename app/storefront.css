@@ -324,48 +324,6 @@ html[data-theme='dark'] {
   font-weight: 600;
   color: var(--store-accent);
 }
-.store-product-seller {
-  margin: 0;
-  color: var(--store-muted);
-  font-size: 13px;
-  line-height: 1.5;
-}
-.store-product-seller a {
-  color: var(--store-accent);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.store-product-stock {
-  margin: 0;
-  color: var(--store-muted);
-  font-size: 14px;
-  font-weight: 600;
-}
-.store-product-stock.is-available {
-  color: #176b49;
-}
-.store-product-action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 12px;
-  margin-top: auto;
-  border: 1px solid var(--store-accent);
-  border-radius: 7px;
-  color: var(--store-accent);
-  background: var(--store-surface);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
-  text-decoration: none;
-}
-.store-product-action:hover {
-  background: var(--store-soft);
-  color: var(--store-accent-hover);
-}
 .storefront-services {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -541,9 +499,6 @@ html[data-theme='dark'] {
   font-size: 13px;
   line-height: 16px;
 }
-html[data-theme='dark'] .store-product-stock.is-available {
-  color: #86d9b0;
-}
 html[data-theme='dark'] .storefront-category svg {
   color: #9fb8e4;
 }
@@ -673,10 +628,6 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
   .store-product-body h3 {
     font-size: 15px;
   }
-  .store-product-action {
-    padding-inline: 6px;
-    gap: 5px;
-  }
   .market-header .market-account-avatar {
     display: none;
   }
@@ -735,17 +686,6 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
   }
 }
 
-.store-scroll-playback {
-  position: absolute;
-  right: 0;
-  top: -28px;
-  border: 0;
-  background: transparent;
-  color: var(--market-accent, #2b5397);
-  font-size: 13px;
-  cursor: pointer;
-  padding: 4px 8px;
-}
 
 /* Keep account menus proportional to the storefront header on every screen. */
 .market-header .market-profile-dropdown {

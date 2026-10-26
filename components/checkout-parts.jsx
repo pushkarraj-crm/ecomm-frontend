@@ -23,6 +23,7 @@ export function StepsBar({ at }) {
   );
 }
 
+export const itemCount = (n) => `${n} ${n === 1 ? 'item' : 'items'}`;
 export const itemName = (i) =>
   i.product_name ||
   (typeof i.product === 'object' ? i.product?.name : i.product) ||
@@ -40,7 +41,7 @@ export function CheckoutShell({ at, items, side, children }) {
         <Link href="/cart/">‹ Back to cart</Link>
         <h1>
           Checkout{' '}
-          <span>({items.reduce((sum, item) => sum + Number(item.quantity), 0)} items)</span>
+          <span>({itemCount(items.reduce((sum, item) => sum + Number(item.quantity), 0))})</span>
         </h1>
         <span>🔒 Secure checkout</span>
       </header>
@@ -185,6 +186,7 @@ export function useCoupon() {
 export function CouponBox({ state, locked }) {
   const { coupons } = useStore();
   const { coupon, quote, couponBusy, couponMessage, apply, change } = state;
+  const [showCoupons, setShowCoupons] = useState(false);
   return (
     <form className="pg-coupon" onSubmit={apply}>
       <label htmlFor="coupon-code">Apply coupon</label>
@@ -209,16 +211,41 @@ export function CouponBox({ state, locked }) {
         </button>
       )}
       {couponMessage && <p role="status">{couponMessage}</p>}
-      {coupons.length > 0 && !quote && (
-        <ul className="pg-coupon-offers">
-          {coupons.map((c) => (
-            <li key={c.code}>
-              <button type="button" disabled={locked || couponBusy} onClick={() => change(c.code)}>
-                {offerText(c)}
-              </button>
-            </li>
-          ))}
-        </ul>
+      {!quote && (
+        <>
+          <button
+            type="button"
+            className="pg-coupon-toggle"
+            aria-expanded={showCoupons}
+            aria-controls="coupon-offers"
+            onClick={() => setShowCoupons((open) => !open)}
+          >
+            {showCoupons ? 'Hide coupons' : 'Show coupons'}
+          </button>
+          {showCoupons &&
+            (coupons.length > 0 ? (
+              <ul className="pg-coupon-offers" id="coupon-offers">
+                {coupons.map((c) => (
+                  <li key={c.code}>
+                    <button
+                      type="button"
+                      disabled={locked || couponBusy}
+                      onClick={() => {
+                        change(c.code);
+                        setShowCoupons(false);
+                      }}
+                    >
+                      {offerText(c)}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="pg-coupon-none" id="coupon-offers">
+                No coupons available right now.
+              </p>
+            ))}
+        </>
       )}
     </form>
   );

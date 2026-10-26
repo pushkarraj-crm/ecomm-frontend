@@ -19,14 +19,14 @@ const PRICE_MAX = 2500;
 
 // Bottom sheet with focus management: focus in on open, back to trigger on close,
 // Esc / backdrop close, Tab kept inside, body scroll locked while open.
-export function Sheet({ title, onClose, children, footer }) {
+export function Sheet({ title, label = title, onClose, children, footer, className = '', lockScroll = true }) {
   const box = useRef(null);
   const close = useRef(onClose);
   close.current = onClose;
   useEffect(() => {
     const opener = document.activeElement;
     const overflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
+    if (lockScroll) document.body.style.overflow = 'hidden';
     box.current?.focus();
     function key(e) {
       if (e.key === 'Escape') return close.current();
@@ -48,14 +48,14 @@ export function Sheet({ title, onClose, children, footer }) {
     document.addEventListener('keydown', key);
     return () => {
       document.removeEventListener('keydown', key);
-      document.body.style.overflow = overflow;
+      if (lockScroll) document.body.style.overflow = overflow;
       opener?.focus?.();
     };
   }, []);
   return (
     <>
       <div className="pg-scrim" onClick={onClose} aria-hidden="true" />
-      <div className="pg-sheet" role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} ref={box}>
+      <div className={`pg-sheet ${className}`} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1} ref={box}>
         <div className="pg-sheet-head">
           <b>{title}</b>
           <button type="button" className="pg-sheet-x" aria-label={`Close ${title}`} onClick={onClose}>
@@ -223,7 +223,7 @@ export default function ListingFilters({ query, categories, onChange }) {
         </div>
       </Group>
       <Group title="Availability">
-        <label className="pg-ck">
+        <label className="pg-check">
           <input
             type="checkbox"
             checked={query.get('in_stock') === 'true'}

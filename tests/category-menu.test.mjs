@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { categoryMenuPages, navbarCategories } from '../lib/category-menu.mjs';
+import { categoryMenuColumns, fitCount, navbarCategories } from '../lib/category-menu.mjs';
 
-test('category pages fit desktop and mobile capacity without losing nested links', () => {
+test('mega menu shows only the columns that fit, one per sub-category, no pages', () => {
   const groups = Array.from({ length: 21 }, (_, group) => ({
     id: group + 1,
     name: `Section ${group + 1}`,
@@ -11,7 +11,6 @@ test('category pages fit desktop and mobile capacity without losing nested links
       name: `Category ${child}`,
     })),
   }));
-  const expected = groups.flatMap((group) => group.children.map((child) => child.id));
   for (const [width, height] of [
     [1440, 540],
     [1024, 400],
@@ -19,107 +18,96 @@ test('category pages fit desktop and mobile capacity without losing nested links
     [390, 480],
     [320, 280],
   ]) {
-    const menu = categoryMenuPages(groups, width, height);
+    const menu = categoryMenuColumns(groups, width, height);
+    assert.equal(menu.pages, undefined);
     assert.ok(menu.columns >= 1 && menu.columns <= 6);
-    for (const page of menu.pages) {
-      assert.ok(page.length <= menu.columns);
-      for (const section of page) assert.ok(176 + section.links.length * 36 <= height);
+    assert.equal(menu.sections.length, menu.columns);
+    const names = menu.sections.map((section) => section.name);
+    assert.equal(new Set(names).size, names.length, 'no duplicate headings');
+    assert.deepEqual(names, groups.slice(0, menu.columns).map((g) => g.name));
+    for (const section of menu.sections) {
+      const rows = section.links.length + (section.more ? 1 : 0);
+      assert.ok(176 + rows * 36 <= height || rows === 1);
+      assert.equal(section.more, section.links.length < 19);
     }
-    assert.deepEqual(
-      menu.pages.flatMap((page) =>
-        page.flatMap((section) => section.links.map((link) => link.id)),
-      ),
-      expected,
-    );
   }
-  assert.equal(groups[0].children.length, 19);
+  const roomy = categoryMenuColumns(groups.slice(0, 2), 1440, 2000);
+  assert.equal(roomy.sections.length, 2);
+  assert.equal(roomy.sections[0].links.length, 19);
+  assert.equal(roomy.sections[0].more, false);
 });
 
 test('leaf categories and empty category lists remain navigable', () => {
-  const menu = categoryMenuPages([{ id: 7, name: 'Accessories' }], 390, 480);
-  assert.deepEqual(menu.pages[0][0].links, [{ id: 7, name: 'Shop all Accessories' }]);
-  assert.equal(categoryMenuPages([], 1440, 540).pages.length, 0);
+  const menu = categoryMenuColumns([{ id: 7, name: 'Accessories' }], 390, 480);
+  assert.deepEqual(menu.sections[0].links, [{ id: 7, name: 'Shop all Accessories' }]);
+  assert.equal(categoryMenuColumns([], 1440, 540).sections.length, 0);
 });
 
-test('Meesho-style navigation groups reuse saved IDs and split ethnic from western wear', () => {
-  const categories = [
-    {
-      id: 11,
-      name: 'Women Wear',
-      children: [
-        { id: 21, name: 'Ethnic Wear' },
-        { id: 26, name: 'Sarees' },
-        { id: 22, name: 'Western Wear' },
-        { id: 23, name: 'Bottom Wear' },
-      ],
-    },
-    { id: 12, name: 'Mens Wear' },
-    { id: 13, name: 'Kids & Toys' },
-    { id: 2, name: 'Home & Kitchen' },
-    { id: 15, name: 'Diwali' },
-    { id: 14, name: 'Beauty & Care' },
-    { id: 19, name: 'Health & Care' },
-    {
-      id: 3,
-      name: 'Accessories',
-      children: [
-        { id: 50, name: 'Jewellery' },
-        { id: 46, name: 'Mobiles & Accessories' },
-      ],
-    },
-    { id: 17, name: 'Bags' },
-    { id: 4, name: 'Footwear' },
-  ];
-  const before = JSON.stringify(categories);
-  const nav = navbarCategories(categories);
-  assert.equal(nav.length, 7);
+test('fitCount keeps the leading items that fit beside the View all link', () => {
+  assert.equal(fitCount([100, 100, 100], 1000, 80, 4), 3);
+  assert.equal(fitCount([100, 100, 100], 300, 80, 4), 2);
+  assert.equal(fitCount([100, 50, 100], 200, 80, 0), 1);
+  assert.equal(fitCount([], 500, 80, 4), 0);
+  assert.equal(fitCount([100], 50, 0, 0), 0);
+  // header bar: 16 measured tab widths, 1000px bar, "View all" ~80px, 4px gap
+  const tabs = [128, 124, 52, 51, 128, 135, 182, 131, 95, 129, 132, 205, 79, 63, 110, 155];
+  assert.equal(fitCount(tabs, 1000, 80, 4), 7);
+  assert.equal(fitCount(tabs, 5000, 80, 4), 16);
+});
+
+const LIVE_ROOTS = [
+  'Women Fashion',
+  'Women Western',
+  'Men',
+  'Kids',
+  'Home & Kitchen',
+  'Beauty & Health',
+  'Jewellery & Accessories',
+  'Bags & Footwear',
+  'Electronics',
+  'Sports & Fitness',
+  'Car & Motorbike',
+  'Office Supplies & Stationery',
+  'Grocery',
+  'Books',
+  'Pet Supplies',
+  'Musical Instruments',
+];
+
+test('live top-level categories all appear, in storefront order, with category page links', () => {
+  // shuffled input, as the API may return it
+  const roots = [...LIVE_ROOTS].reverse().map((name, index) => ({
+    id: index + 100,
+    name,
+    slug: name.toLowerCase().replace(/[^a-z]+/g, '-'),
+    children: [{ id: index + 200, name: 'Sub' }],
+  }));
+  const before = JSON.stringify(roots);
+  const nav = navbarCategories(roots);
+  assert.equal(nav.length, 16);
   assert.deepEqual(
     nav.map((group) => group.name),
-    [
-      'Women Ethnic',
-      'Women Western',
-      'Men',
-      'Kids',
-      'Home & Kitchen',
-      'Beauty & Health',
-      'Jewellery & Accessories',
-    ],
+    LIVE_ROOTS,
   );
-  const ids = (group) =>
-    new URL(group.href, 'https://example.test').searchParams.get('category_ids');
-  assert.equal(ids(nav[0]), '21,26');
-  assert.equal(ids(nav[1]), '22,23');
-  assert.equal(ids(nav[4]), '2,15');
-  assert.equal(ids(nav[6]), '50,17,4');
-  assert.equal(nav[2].children[0].id, 12);
-  assert.equal(JSON.stringify(categories), before);
+  assert.equal(nav[0].href, '/category/women-fashion/');
+  assert.equal(nav[0].children[0].name, 'Sub');
+  assert.equal(JSON.stringify(roots), before);
 });
 
-test('a custom-only catalog retains real category links as its navigation fallback', () => {
-  const categories = [{ id: 901, name: 'Custom collection' }];
-  assert.equal(navbarCategories(categories)[0].id, 901);
+test('categories without slugs or children still get a link and an empty child list', () => {
+  const nav = navbarCategories([{ id: 901, name: 'Custom collection' }]);
+  assert.equal(nav[0].id, 901);
+  assert.equal(nav[0].href, '/shop/?category=901');
+  assert.deepEqual(nav[0].children, []);
   assert.deepEqual(navbarCategories([]), []);
 });
 
-test('imported Meesho hierarchy uses actual departments and preserves all subcategory IDs', () => {
-  const roots = [
-    'Books',
-    'Women Western',
-    'Men',
-    'Kids',
-    'Home & Kitchen',
-    'Beauty & Health',
-    'Jewellery & Accessories',
-    'Women Ethnic',
-  ].map((name, index) => ({
-    id: index + 100,
-    name,
-    children: [{ id: index + 200, name: 'Existing subcategory' }],
-  }));
-  const navigation = navbarCategories(roots);
-  assert.equal(navigation.length, 7);
-  assert.equal(navigation[0].name, 'Women Ethnic');
-  assert.equal(navigation[1].name, 'Women Western');
-  assert.ok(navigation.every((group) => typeof group.id === 'number'));
-  assert.equal(navigation[0].children[0].id, 207);
+test('legacy Women Ethnic trees keep the Meesho order', () => {
+  const nav = navbarCategories(
+    ['Books', 'Women Western', 'Women Ethnic', 'Men'].map((name, id) => ({ id, name })),
+  );
+  assert.deepEqual(
+    nav.map((group) => group.name),
+    ['Women Ethnic', 'Women Western', 'Men', 'Books'],
+  );
 });

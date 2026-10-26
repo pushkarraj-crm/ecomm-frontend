@@ -7,11 +7,9 @@ import { returnText } from '@/lib/product-info.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { money, productImages, quantityValue, request } from '@/lib/api.mjs';
-import { readGuestCart, guestAddProblem } from '@/lib/guest-cart.mjs';
+import { money, productImages, request } from '@/lib/api.mjs';
 import { useResource, useStore } from './store-provider';
-
-const CHECKOUT = '/checkout-delivery-step-one/';
+import { useAddToCart } from './add-to-cart';
 import DeliveryCheck from './delivery-check';
 import { ProductCard } from './catalog';
 import ProductFeed from './product-feed';
@@ -32,7 +30,8 @@ export default function Product({ productId }) {
       : null,
     { public: true },
   );
-  const { session, notify, refreshCart, wishlist, toggleWish, addToGuestCart, codEnabled, coupons } = useStore();
+  const { session, notify, wishlist, toggleWish, codEnabled, coupons } = useStore();
+  const { addToCart, busy: adding } = useAddToCart();
   const [variantId, setVariantId] = useState(''),
     [quantity, setQuantity] = useState(1),
     [photo, setPhoto] = useState(0),
@@ -90,53 +89,10 @@ export default function Product({ productId }) {
     router.push('/signin/?next=' + encodeURIComponent(productUrl(p)));
     return false;
   }
-  async function add(e, buyNow = false) {
+  function add(e, buyNow = false) {
     e.preventDefault();
     if (busy) return;
-    if (!session) {
-      try {
-        const q = quantityValue(quantity, Number(variant.stock)),
-          before = readGuestCart();
-        const after = addToGuestCart({
-          variant_id: variant.id,
-          product_id: p.id,
-          quantity: q,
-          name: p.name,
-          image: fallback[0] || '',
-          variant_label: [variant.size, variant.color].filter(Boolean).join(' / '),
-          price: variant.price,
-          mrp: variant.original_price,
-          seller: p.seller?.store_name || '',
-          stock: Number(variant.stock),
-        });
-        const problem = guestAddProblem(before, after, variant.id, variant.stock);
-        if (problem) notify(problem, true);
-        else notify('Added to your cart.');
-        // buy-now still goes to checkout when the line is already in the cart at the cap
-        if (buyNow && (!problem || Number(variant.stock) > 0)) router.push(CHECKOUT);
-      } catch (err) {
-        notify(err.message, true);
-      }
-      return;
-    }
-    if (!login()) return;
-    setBusy(true);
-    try {
-      await request('/customer/cart/add/', {
-        method: 'POST',
-        body: {
-          variant_id: variant.id,
-          quantity: quantityValue(quantity, Number(variant.stock)),
-        },
-      });
-      await refreshCart();
-      notify('Added to your cart.');
-      if (buyNow) router.push(CHECKOUT);
-    } catch (e) {
-      notify(e.message, true);
-    } finally {
-      setBusy(false);
-    }
+    addToCart({ product: p, variant, quantity, image: fallback[0] || '', buyNow });
   }
   async function review(e) {
     e.preventDefault();
@@ -166,7 +122,7 @@ export default function Product({ productId }) {
     mrp = Number(variant?.original_price),
     off = discountPercent(price, mrp),
     stock = Number(variant?.stock),
-    unavailable = busy || !variant || !(stock > 0),
+    unavailable = busy || adding || !variant || !(stock > 0),
     index = Math.min(photo, Math.max(fallback.length - 1, 0)),
     others = (related.data?.results || related.data || [])
       .filter((item) => item.id !== p.id)
@@ -416,7 +372,7 @@ export default function Product({ productId }) {
             )}
           </div>
         </div>
-        <ProductTabs p={p} variant={variant} tab={tab} setTab={setTab} review={review} busy={busy} />
+        <ProductTabs p={p} variant={variant} tab={tab} setTab={setTab} review={review} busy={busy || adding} />
         {others.length > 0 && (
           <section className="pg-similar">
             <div className="market-section-heading">
@@ -432,7 +388,11 @@ export default function Product({ productId }) {
             </div>
           </section>
         )}
-        <ProductFeed params="sort=newest" title="More products for you" />
+        <ProductFeed
+          params="sort=newest"
+          title="More products for you"
+          exclude={[p.id, ...others.map((item) => item.id)]}
+        />
       </div>
       <div className="pg-stickybuy">
         <div className="pg-sp">

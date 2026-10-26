@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   SELLER_APP_URL,
   addressText,
+  clearSession,
   itemsOf,
   request,
   saveSession,
@@ -122,6 +123,19 @@ function CheckoutContent() {
   const couponState = useCoupon(),
     { coupon, quote, couponBusy } = couponState;
   const router = useRouter();
+  // same sign-out as the account menu, then back here through sign-in with another account
+  const [signingOut, setSigningOut] = useState(false);
+  async function changeAccount() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await request('/auth/logout/', { method: 'POST', body: { refresh: session?.refresh } });
+    } catch {
+    } finally {
+      clearSession();
+      router.push(`/signin/?next=${encodeURIComponent(HERE)}`);
+    }
+  }
   useEffect(() => {
     const rows = itemsOf(addresses.data);
     setSelection(String(rows.find((a) => a.is_default)?.id || ''));
@@ -260,6 +274,12 @@ function CheckoutContent() {
           )
         }
       >
+        <p className="pg-ck-mail">
+          Order updates will be sent to <b>{session.email}</b>{' '}
+          <button type="button" className="pg-ck-link" onClick={changeAccount} disabled={locked || signingOut}>
+            Change
+          </button>
+        </p>
         <form id="checkout-delivery-form" onSubmit={submit}>
           <fieldset disabled={locked} className="pg-plain">
             <div className="pg-two">

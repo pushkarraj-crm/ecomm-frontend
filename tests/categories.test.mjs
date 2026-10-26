@@ -88,3 +88,22 @@ test('category checkbox branches narrow parent selections and preserve sibling b
     '5',
   ]);
 });
+
+test('categoryPhotos prefers the category image, then a product in its branch', async () => {
+  const { categoryPhotos } = await import('../lib/categories.mjs');
+  const tree = [
+    { id: 1, name: 'A', image: 'https://cdn.example/a.jpg', children: [] },
+    { id: 2, name: 'B', image: null, children: [{ id: 5, name: 'B1', children: [] }] },
+    { id: 3, name: 'C', children: [] },
+  ];
+  const products = [
+    { id: 9, category: 7, variants: [{ images: ['https://cdn.example/other.jpg'] }] },
+    { id: 10, category: 5, variants: [{ images: [] }] },
+    { id: 11, category: '5', variants: [{ images: ['https://cdn.example/b1.jpg'] }] },
+  ];
+  assert.deepEqual(categoryPhotos(tree, products), {
+    1: 'https://cdn.example/a.jpg',
+    2: 'https://cdn.example/b1.jpg',
+    3: '',
+  });
+});

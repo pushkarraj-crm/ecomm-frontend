@@ -1,8 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import HorizontalScroll from './horizontal-scroll';
-import { categoryMenuPages, navbarCategories } from '@/lib/category-menu.mjs';
+import { categoryMenuColumns, fitCount, navbarCategories } from '@/lib/category-menu.mjs';
 
 import { categoryPath, categoryUrl as categoryHref } from '@/lib/categories.mjs';
 export default function CategoryNavbar({ categories = [] }) {
@@ -10,7 +9,35 @@ export default function CategoryNavbar({ categories = [] }) {
   const categoryUrl = (id) =>
     categoryHref(categoryPath(categories, id).at(-1) || { id });
   const [active, setActive] = useState(null);
-  const [page, setPage] = useState(0);
+  // How many top-level tabs fit on one line before "View all", tied to the category list it was
+  // measured for. Until that matches, every tab renders (clipped by overflow) so it can be measured.
+  const [fit, setFit] = useState({ names: '', count: 0 });
+  const bar = useRef(null),
+    widths = useRef({ names: '', list: [] });
+  const names = navigation.map((category) => category.name).join('|');
+  useLayoutEffect(() => {
+    const element = bar.current;
+    if (!element || !navigation.length) return;
+    function compute() {
+      // hidden (phone) or not laid out yet: measure later, when the observer reports a size
+      if (!element.clientWidth) return;
+      if (widths.current.names !== names) {
+        const tabs = [...element.querySelectorAll('[data-nav-tab]')];
+        if (tabs.length !== navigation.length) return;
+        widths.current = { names, list: tabs.map((tab) => tab.getBoundingClientRect().width) };
+      }
+      const gap = parseFloat(getComputedStyle(element).columnGap) || 0;
+      const viewAll = element.querySelector('[data-nav-all]')?.getBoundingClientRect().width || 0;
+      const count = fitCount(widths.current.list, element.clientWidth, viewAll, gap);
+      setFit((current) =>
+        current.names === names && current.count === count ? current : { names, count },
+      );
+    }
+    compute();
+    const observer = new ResizeObserver(compute);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [names, navigation.length]);
   const [viewport, setViewport] = useState({
     width: 1024,
     height: 420,
@@ -63,7 +90,6 @@ export default function CategoryNavbar({ categories = [] }) {
   }, [cancelHover, closeMenu]);
   useLayoutEffect(() => {
     if (!active) return;
-    setPage(0);
     function measure() {
       const rect = nav.current.getBoundingClientRect();
       const visual = window.visualViewport;
@@ -77,7 +103,6 @@ export default function CategoryNavbar({ categories = [] }) {
         height: Math.min(420, overlay ? screenHeight - 16 : available),
         overlay,
       });
-      setPage(0);
     }
     measure();
     window.addEventListener('resize', measure);
@@ -95,8 +120,8 @@ export default function CategoryNavbar({ categories = [] }) {
     : selected
       ? [selected]
       : [];
-  const menu = categoryMenuPages(groups, viewport.width, viewport.height);
-  const visiblePage = Math.min(page, Math.max(0, menu.pages.length - 1));
+  const menu = categoryMenuColumns(groups, viewport.width, viewport.height);
+  const shown = fit.names === names ? navigation.slice(0, fit.count) : navigation;
   return (
     <nav
       className="market-mega-nav"
@@ -107,10 +132,11 @@ export default function CategoryNavbar({ categories = [] }) {
         if (event.target.closest('a')) closeMenu();
       }}
     >
-      <HorizontalScroll label="navigation categories" trackClassName="market-mega-tabs">
-        {navigation.map((category) => (
+      <div className="market-mega-tabs pg-navfit" ref={bar}>
+        {shown.map((category) => (
           <button
             key={category.id}
+            data-nav-tab=""
             type="button"
             title={category.name}
             className={active === String(category.id) ? 'is-active' : ''}
@@ -128,10 +154,10 @@ export default function CategoryNavbar({ categories = [] }) {
             {category.name}
           </button>
         ))}
-        <Link href="/home/categories/" onPointerEnter={closeMenu}>
+        <Link href="/home/categories/" onPointerEnter={closeMenu} data-nav-all="">
           View all
         </Link>
-      </HorizontalScroll>
+      </div>
       {selected && (
         <div
           id="market-category-panel"
@@ -148,7 +174,7 @@ export default function CategoryNavbar({ categories = [] }) {
             </button>
           </div>
           <div className="market-mega-columns">
-            {(menu.pages[visiblePage] || []).map((group) => (
+            {menu.sections.map((group) => (
               <section className="market-mega-column" key={group.key}>
                 <h2>
                   <Link href={categoryUrl(group.id)} title={group.name}>
@@ -165,31 +191,20 @@ export default function CategoryNavbar({ categories = [] }) {
                       <span>{child.name}</span>
                     </Link>
                   ))}
+                  {group.more && (
+                    <Link href={categoryUrl(group.id)} className="is-more">
+                      <span>More…</span>
+                    </Link>
+                  )}
                 </div>
               </section>
             ))}
           </div>
-          {menu.pages.length > 1 && (
-            <div className="market-mega-pagination" aria-label="Category pages">
-              <button
-                type="button"
-                disabled={visiblePage === 0}
-                onClick={() => setPage(visiblePage - 1)}
-              >
-                ← Previous
-              </button>
-              <span role="status" aria-live="polite">
-                {visiblePage + 1} / {menu.pages.length}
-              </span>
-              <button
-                type="button"
-                disabled={visiblePage === menu.pages.length - 1}
-                onClick={() => setPage(visiblePage + 1)}
-              >
-                Next →
-              </button>
-            </div>
-          )}
+          <div className="market-mega-footer">
+            <Link className="market-mega-viewall" href={selected.href || categoryUrl(selected.id)}>
+              View all {selected.name} <span aria-hidden="true">→</span>
+            </Link>
+          </div>
         </div>
       )}
     </nav>

@@ -14,13 +14,16 @@ export default function HorizontalScroll({
   trackClassName = '',
   className = '',
   autoPlayInterval = 0,
+  stepByItem = false,
 }) {
   const track = useRef(null);
   const id = useId();
-  const [playing, setPlaying] = useState(true);
+  // auto-scroll pauses while hovered, focused or touched (resumes 3s after the touch ends)
   const [interacting, setInteracting] = useState(false);
+  const resume = useRef(null);
+  useEffect(() => () => clearTimeout(resume.current), []);
   useEffect(() => {
-    if (!autoPlayInterval || !playing || interacting) return;
+    if (!autoPlayInterval || interacting) return;
     const timer = setInterval(() => {
       const element = track.current;
       if (
@@ -42,7 +45,7 @@ export default function HorizontalScroll({
       });
     }, autoPlayInterval);
     return () => clearInterval(timer);
-  }, [autoPlayInterval, playing, interacting]);
+  }, [autoPlayInterval, interacting]);
   const [edges, setEdges] = useState({ start: false, end: false });
   const measure = useCallback(() => {
     const element = track.current;
@@ -61,8 +64,13 @@ export default function HorizontalScroll({
     return () => observer.disconnect();
   }, [children, measure]);
   function slide(direction) {
-    track.current.scrollBy({
-      left: direction * track.current.clientWidth * 0.8,
+    const element = track.current;
+    const gap = parseFloat(getComputedStyle(element).columnGap) || 0;
+    const step = stepByItem
+      ? (element.firstElementChild?.getBoundingClientRect().width || element.clientWidth) + gap
+      : element.clientWidth * 0.8;
+    element.scrollBy({
+      left: direction * step,
       behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
         ? 'instant'
         : 'smooth',
@@ -73,34 +81,33 @@ export default function HorizontalScroll({
       onPointerEnter={(event) => {
         if (event.pointerType === 'mouse') setInteracting(true);
       }}
-      onPointerLeave={() => setInteracting(false)}
+      onPointerLeave={(event) => {
+        if (event.pointerType === 'mouse') setInteracting(false);
+      }}
+      onPointerDown={(event) => {
+        if (event.pointerType === 'mouse') return;
+        clearTimeout(resume.current);
+        setInteracting(true);
+      }}
+      onPointerUp={(event) => {
+        if (event.pointerType === 'mouse') return;
+        clearTimeout(resume.current);
+        resume.current = setTimeout(() => setInteracting(false), 3000);
+      }}
+      onPointerCancel={(event) => {
+        if (event.pointerType === 'mouse') return;
+        clearTimeout(resume.current);
+        resume.current = setTimeout(() => setInteracting(false), 3000);
+      }}
       onFocusCapture={() => setInteracting(true)}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setInteracting(false);
       }}
       className={`store-scroll ${className} ${edges.start ? 'can-scroll-back' : ''} ${edges.end ? 'can-scroll-forward' : ''}`}
     >
-      {autoPlayInterval > 0 && (
-        <button
-          type="button"
-          className="store-scroll-playback"
-          aria-label={playing ? 'Pause category slider' : 'Play category slider'}
-          onClick={() => setPlaying((value) => !value)}
-        >
-          {playing ? 'Ⅱ Pause' : '▶ Play'}
-        </button>
-      )}
       <div
         id={id}
         ref={track}
-        onPointerEnter={(event) => {
-          if (event.pointerType === 'mouse') setInteracting(true);
-        }}
-        onPointerLeave={() => setInteracting(false)}
-        onFocusCapture={() => setInteracting(true)}
-        onBlurCapture={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget)) setInteracting(false);
-        }}
         className={`store-scroll-track ${trackClassName}`}
         onScroll={measure}
       >

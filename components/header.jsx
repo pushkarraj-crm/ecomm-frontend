@@ -50,15 +50,19 @@ export default function Header() {
           {codEnabled && <span>💵 Cash on Delivery</span>}
         </div>
         <nav aria-label="Quick links">
-          <a href={SELLER_APP_URL + '/login'}>Seller login</a>
-          <a href={SELLER_APP_URL + '/signup'}>Sell on Prigamart</a>
+          <a href={SELLER_APP_URL + '/login'} target="_blank" rel="noopener noreferrer">
+            Seller login<span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+          <a href={SELLER_APP_URL + '/signup'} target="_blank" rel="noopener noreferrer">
+            Sell on Prigamart<span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
           <Link href="/my-order-history/">Track order</Link>
           <Link href="/help-center/">Help</Link>
         </nav>
       </div>
       <div className="pg-main">
         <Link href="/" className="pg-logo" aria-label="Prigamart home">
-          Priga<b>mart</b>
+          <img src="/brand/logo.png" alt="Prigamart" width="192" height="40" />
         </Link>
         <SearchSuggestions categories={list} />
         <div className="pg-actions">
@@ -68,7 +72,7 @@ export default function Header() {
             <MarketIcon name="heart" size={22} />
             <span className="pg-lbl">Wishlist</span>
           </Link>
-          <Link className="pg-action" href="/cart/" aria-label={`Cart, ${count} items`}>
+          <Link className="pg-action" href="/cart/" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
             <span className="pg-cart-icon">
               <MarketIcon name="cart" size={24} />
               <span className="pg-badge">{count}</span>

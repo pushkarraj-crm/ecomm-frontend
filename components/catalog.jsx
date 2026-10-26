@@ -24,8 +24,18 @@ import {
   categoryPath,
   categoryUrl,
 } from '@/lib/categories.mjs';
+import { cardChoice } from '@/lib/card-variants.mjs';
+import { useAddToCart } from './add-to-cart';
 export function ProductCard({ product }) {
   const { wishlist, toggleWish } = useStore();
+  const { addToCart, busy } = useAddToCart();
+  // buyNow flag of the action waiting for a variant choice; null = chooser closed
+  const [pending, setPending] = useState(null);
+  const choice = cardChoice(product);
+  function start(buyNow) {
+    if (choice.kind === 'single') addToCart({ product, variant: choice.variant, buyNow });
+    else if (choice.kind === 'choose') setPending(buyNow);
+  }
   const image = productImages(product)[0];
   const price = lowestPrice(product),
     saved = wishlist.includes(String(product.id));
@@ -36,9 +46,8 @@ export function ProductCard({ product }) {
     ) || (product.variants || []).find((v) => Number(v.price) === Number(price));
   const original = Number(pricedVariant?.original_price);
   const off = discountPercent(price, original);
-  const inStock = (product.variants || []).some((variant) => Number(variant.stock) > 0);
   return (
-    <article className="store-product">
+    <article className={`store-product${pending != null ? ' is-choosing' : ''}`}>
       <div className="store-product-media">
         <Link href={url} aria-label={`View ${product.name}`}>
           {image ? (
@@ -83,25 +92,60 @@ export function ProductCard({ product }) {
             <span>({product.review_count})</span>
           </span>
         )}
-        {product.seller?.store_name && (
-          <p className="store-product-seller">
-            Sold by{' '}
-            {product.seller.id ? (
-              <Link href={`/shop/?seller=${product.seller.id}`}>
-                {product.seller.store_name}
-              </Link>
-            ) : (
-              product.seller.store_name
-            )}
-          </p>
+        {choice.kind === 'none' ? (
+          <span className="store-product-oos" aria-disabled="true">
+            Out of stock
+          </span>
+        ) : (
+          <div className="store-product-buy">
+            <button
+              type="button"
+              className="pg-btn-outline"
+              disabled={busy}
+              aria-label={`Add ${product.name} to cart`}
+              onClick={() => start(false)}
+            >
+              <span className="pg-long">Add to cart</span>
+              <span className="pg-short" aria-hidden="true">Add</span>
+            </button>
+            <button
+              type="button"
+              className="pg-btn-primary"
+              disabled={busy}
+              aria-label={`Buy ${product.name} now`}
+              onClick={() => start(true)}
+            >
+              Buy now
+            </button>
+          </div>
         )}
-        <p className={`store-product-stock${inStock ? ' is-available' : ''}`}>
-          {inStock ? 'In stock' : 'Out of stock'}
-        </p>
-        <Link className="store-product-action" href={url}>
-          {inStock ? 'View options' : 'View product'}
-        </Link>
       </div>
+      {pending != null && choice.kind === 'choose' && (
+        <Sheet
+          className="pg-choose"
+          title="Choose an option"
+          label={`Choose an option for ${product.name}`}
+          lockScroll={!window.matchMedia('(min-width: 768px)').matches /* desktop popover keeps page scroll */}
+          onClose={() => setPending(null)}
+        >
+          <div className="pg-choose-list">
+            {choice.options.map(({ variant, label, disabled }) => (
+              <button
+                type="button"
+                key={variant.id}
+                disabled={disabled}
+                onClick={() => {
+                  setPending(null);
+                  addToCart({ product, variant, buyNow: pending });
+                }}
+              >
+                <span>{label}</span>
+                <small>{disabled ? 'Out of stock' : money(variant.price)}</small>
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
     </article>
   );
 }

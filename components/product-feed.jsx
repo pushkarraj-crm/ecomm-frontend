@@ -77,6 +77,8 @@ export default function ProductFeed({ params = '', title, pageSize = 24, empty =
 
   const shown = excludeProducts(items, exclude);
   const retry = () => load(next, items.length === 0);
+  // nothing left to show and nothing more to load: drop the whole section, heading included
+  if (!loading && !error && !next && shown.length === 0 && empty == null) return null;
 
   return (
     <section className="pg-feed" aria-label={title || 'Products'}>

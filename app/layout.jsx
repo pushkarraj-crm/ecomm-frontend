@@ -26,8 +26,9 @@ export const metadata = {
     images: [{ url: '/og-default.png', width: 1200, height: 630 }],
   },
   twitter: { card: 'summary_large_image', images: ['/og-default.png'] },
-  icons: { icon: '/assets/images/favicon.png' },
 };
+// viewport-fit=cover lets env(safe-area-inset-*) report the iPhone home-indicator area.
+export const viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 export default async function RootLayout({ children }) {
   return (
     // Browser extensions can add attributes such as data-qb-installed before hydration.
@@ -53,9 +54,9 @@ export default async function RootLayout({ children }) {
           <main id="main-content">{children}</main>
           <footer className="market-footer pg-footer">
             <div>
-              <strong className="pg-foot-logo">
-                Priga<b>mart</b>
-              </strong>
+              <a href="/" className="pg-foot-logo" aria-label="Prigamart home">
+                <img src="/brand/logo-footer.png" alt="Prigamart" width="192" height="40" loading="lazy" />
+              </a>
               <p>Your everyday marketplace.</p>
             </div>
             <nav aria-label="Footer shopping links">
@@ -75,7 +76,9 @@ export default async function RootLayout({ children }) {
             <nav aria-label="Footer account links">
               <strong>Sell with Prigamart</strong>
               <a href="/account-info/">Your account</a>
-              <a href={SELLER_APP_URL + '/signup'}>Become a seller</a>
+              <a href={SELLER_APP_URL + '/signup'} target="_blank" rel="noopener noreferrer">
+                Become a seller<span className="visually-hidden"> (opens in a new tab)</span>
+              </a>
             </nav>
           </footer>
           <div className="copyright-area copyright-style-1">
