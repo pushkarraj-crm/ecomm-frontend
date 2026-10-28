@@ -140,6 +140,25 @@ function CheckoutContent() {
     const rows = itemsOf(addresses.data);
     setSelection(String(rows.find((a) => a.is_default)?.id || ''));
   }, [addresses.data]);
+  // Online payment can carry sellers' prepaid discounts: ask the server again on every
+  // payment-method, coupon or cart change (display only; the order total is the server's).
+  const [methodQuote, setMethodQuote] = useState(null),
+    appliedCode = quote?.coupon_code || '',
+    cartKey = cart.items.map((i) => `${i.id}:${i.quantity}`).join(',');
+  useEffect(() => {
+    let active = true;
+    setMethodQuote(null);
+    if (!cartKey) return;
+    request('/orders/coupon/preview/', {
+      method: 'POST',
+      body: { coupon_code: appliedCode, payment_method: paymentMode },
+    })
+      .then((v) => active && setMethodQuote(v))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [paymentMode, appliedCode, cartKey]);
   if ((cart.loading && !cart.items.length) || addresses.loading || profile.loading || gateway.loading)
     return <Loading text="Preparing checkout…" />;
   const failure =
@@ -247,7 +266,7 @@ function CheckoutContent() {
       items={items}
       side={
         <>
-          <CheckoutSummary items={items} quote={quote} order={checkoutOrder} />
+          <CheckoutSummary items={items} quote={methodQuote || quote} order={checkoutOrder} />
           <CouponBox state={couponState} locked={locked} />
         </>
       }

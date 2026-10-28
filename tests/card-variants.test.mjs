@@ -33,3 +33,17 @@ test('variantLabel falls back to Standard', () => {
   assert.equal(variantLabel({}), 'Standard');
   assert.equal(variantLabel({ color: 'Blue' }), 'Blue');
 });
+
+test('seller on leave shows the away text instead of buttons', () => {
+  assert.deepEqual(cardChoice({ seller_away_until: '2026-11-02T18:30:00Z', variants: [v(1, 3)] }), {
+    kind: 'away',
+    text: 'Currently unavailable — seller is away until 2 Nov',
+  });
+});
+
+test('a quality-blocked product shows no buttons', () => {
+  assert.deepEqual(cardChoice({ quality_blocked: true, variants: [v(1, 3)] }), {
+    kind: 'away',
+    text: 'Currently unavailable',
+  });
+});

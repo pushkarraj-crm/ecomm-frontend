@@ -3,11 +3,18 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { money, quantityValue, request } from '@/lib/api.mjs';
 import { discountPercent } from '@/lib/pricing.mjs';
+import { awayText } from '@/lib/product-info.mjs';
 import { useResource, useStore } from './store-provider';
 import { ErrorState, Loading } from './ui';
 import DeliveryCheck from './delivery-check';
 import CheckoutSummary from './checkout-summary';
-import { CouponBox, StepsBar, itemName, itemVariant, useCoupon } from './checkout-parts';
+import {
+  CouponBox,
+  StepsBar,
+  itemName,
+  itemVariant,
+  useCoupon,
+} from './checkout-parts';
 
 const CHECKOUT = '/checkout-delivery-step-one/';
 
@@ -24,11 +31,13 @@ export function useServerCart() {
     seen.current = cart;
     reload();
   }, [cart, reload]);
-  const items = (resource.data ? resource.data.items || [] : cart?.items || []).map((i) => ({
-    ...i,
-    mrp: i.original_price == null ? i.mrp : Number(i.original_price),
-    seller: i.seller_store_name || i.seller,
-  }));
+  const items = (resource.data ? resource.data.items || [] : cart?.items || []).map(
+    (i) => ({
+      ...i,
+      mrp: i.original_price == null ? i.mrp : Number(i.original_price),
+      seller: i.seller_store_name || i.seller,
+    }),
+  );
   return { ...resource, items };
 }
 
@@ -49,6 +58,12 @@ function CartLine({ item, busy, onQuantity, onRemove, onSave }) {
         <h3>{name}</h3>
         {variant && <p className="pg-ci-sub">{variant}</p>}
         {item.seller && <p className="pg-ci-sub">Sold by {item.seller}</p>}
+        {(item.seller_away_until || item.quality_blocked) && (
+          <p className="pg-away" role="status">
+            {awayText(item.seller_away_until) || 'Currently unavailable'}. Remove it to
+            check out.
+          </p>
+        )}
         <p className="pg-ci-price">
           <b>{money(item.price)}</b>
           {off > 0 && (
@@ -125,9 +140,7 @@ function CartLayout({ items, children, summary, coupon, quote, estimate = false 
           <div className="pg-box">{children}</div>
           {coupon}
         </div>
-        <aside className="pg-ck-side">
-          {summary}
-        </aside>
+        <aside className="pg-ck-side">{summary}</aside>
       </div>
       <div className="pg-cbar">
         <div>
@@ -183,7 +196,8 @@ function CartContent() {
     }
     return ok;
   }
-  if (resource.loading && !resource.items.length) return <Loading text="Loading your cart…" />;
+  if (resource.loading && !resource.items.length)
+    return <Loading text="Loading your cart…" />;
   if (resource.error)
     return <ErrorState error={resource.error} retry={resource.reload} />;
   const items = resource.items;
@@ -220,8 +234,11 @@ function CartContent() {
           onSave={
             i.product_id
               ? async () => {
-                  if (!wishlist.includes(String(i.product_id))) toggleWish(i.product_id);
-                  if (await mutate(`/cart/remove/${encodeURIComponent(i.id)}/`, 'DELETE'))
+                  if (!wishlist.includes(String(i.product_id)))
+                    toggleWish(i.product_id);
+                  if (
+                    await mutate(`/cart/remove/${encodeURIComponent(i.id)}/`, 'DELETE')
+                  )
                     notify('Saved for later in your wishlist.');
                 }
               : undefined
@@ -229,7 +246,11 @@ function CartContent() {
         />
       ))}
       <div className="pg-ci-foot">
-        <button type="button" disabled={busy} onClick={() => mutate('/cart/clear/', 'DELETE')}>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => mutate('/cart/clear/', 'DELETE')}
+        >
           Clear cart
         </button>
       </div>
@@ -261,7 +282,8 @@ function GuestCart() {
           onSave={
             i.product_id
               ? () => {
-                  if (!wishlist.includes(String(i.product_id))) toggleWish(i.product_id);
+                  if (!wishlist.includes(String(i.product_id)))
+                    toggleWish(i.product_id);
                   updateGuestCart(i.variant_id, 0);
                   notify('Saved for later in your wishlist.');
                 }

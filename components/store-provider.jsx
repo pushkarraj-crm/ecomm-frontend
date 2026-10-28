@@ -70,7 +70,7 @@ export function StoreProvider({ children }) {
       mergeGuestCart((body) => request('/customer/cart/add/', { method: 'POST', body })).then(
         ({ dropped }) => {
           if (dropped.length)
-            notify(`Couldn't move these items to your cart: ${dropped.map((i) => i.name || 'an item').join(', ')}.`, true);
+            notify(`Couldn't move these items to your cart: ${dropped.map((i) => (i.name || 'an item') + (i.reason ? ` (${i.reason})` : '')).join(', ')}.`, true);
         },
       );
     // lock stops two tabs merging at once; mergeGuestCart re-reads storage inside it

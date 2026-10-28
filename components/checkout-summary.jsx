@@ -15,7 +15,8 @@ export default function CheckoutSummary({ items, quote, order, estimate = false,
   );
   const discount = listTotal - subtotal,
     couponOff = quote?.discount > 0 ? Number(quote.discount) : 0,
-    saved = discount + couponOff;
+    prepaidOff = quote?.prepaid_discount > 0 ? Number(quote.prepaid_discount) : 0,
+    saved = discount + couponOff + prepaidOff;
   return (
     <section className="pg-sum" id={id} aria-label="Price details">
       <h2>Price details</h2>
@@ -36,6 +37,12 @@ export default function CheckoutSummary({ items, quote, order, estimate = false,
               Coupon <code>{quote.coupon_code}</code>
             </dt>
             <dd>−{money(couponOff)}</dd>
+          </div>
+        )}
+        {prepaidOff > 0 && (
+          <div className="pg-green">
+            <dt>Online payment discount</dt>
+            <dd>−{money(prepaidOff)}</dd>
           </div>
         )}
         <div>

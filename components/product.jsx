@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { categoryUrl } from '@/lib/categories.mjs';
 import { discountPercent } from '@/lib/pricing.mjs';
 import { offerText } from '@/lib/offers.mjs';
-import { returnText } from '@/lib/product-info.mjs';
+import { awayText, returnText } from '@/lib/product-info.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -12,6 +12,7 @@ import { useResource, useStore } from './store-provider';
 import { useAddToCart } from './add-to-cart';
 import DeliveryCheck from './delivery-check';
 import { ProductCard } from './catalog';
+import { trackClick } from '@/lib/product-stats.mjs';
 import ProductFeed from './product-feed';
 import { ProductTabs } from './product-parts';
 import { Empty, ErrorState, Field, Loading } from './ui';
@@ -26,7 +27,9 @@ export default function Product({ productId }) {
   );
   const related = useResource(
     resource.data?.category
-      ? '/products/?category=' + resource.data.category + '&page=1&page_size=8&sort=newest'
+      ? '/products/?category=' +
+          resource.data.category +
+          '&page=1&page_size=8'
       : null,
     { public: true },
   );
@@ -54,11 +57,7 @@ export default function Product({ productId }) {
     setPhoto(0);
     if (tracked.current !== String(p.id)) {
       tracked.current = String(p.id);
-      request('/products/' + encodeURIComponent(p.id) + '/track/', {
-        method: 'POST',
-        public: true,
-        body: { event: 'view' },
-      }).catch(() => {});
+      trackClick(p.id);
     }
   }, [resource.data]);
   useEffect(() => {
@@ -122,6 +121,10 @@ export default function Product({ productId }) {
     mrp = Number(variant?.original_price),
     off = discountPercent(price, mrp),
     stock = Number(variant?.stock),
+    // Quality-blocked products keep their page but cannot be bought.
+    away =
+      awayText(p.seller_away_until) ||
+      (p.quality_blocked ? 'Currently unavailable' : ''),
     unavailable = busy || adding || !variant || !(stock > 0),
     index = Math.min(photo, Math.max(fallback.length - 1, 0)),
     others = (related.data?.results || related.data || [])
@@ -217,28 +220,40 @@ export default function Product({ productId }) {
                 {fallback.length > 0 && <img src={fallback[index]} alt={p.name} />}
               </dialog>
             </div>
-            <div className="pg-buy pg-desk">
-              <button
-                type="button"
-                className="pg-btn-outline"
-                disabled={unavailable}
-                onClick={(e) => add(e)}
-              >
-                Add to cart
-              </button>
-              <button
-                type="button"
-                className="pg-btn-primary"
-                disabled={unavailable}
-                onClick={(e) => add(e, true)}
-              >
-                Buy now
-              </button>
-            </div>
+            {away ? (
+              <p className="pg-away pg-desk" role="status">
+                {away}
+              </p>
+            ) : (
+              <div className="pg-buy pg-desk">
+                <button
+                  type="button"
+                  className="pg-btn-outline"
+                  disabled={unavailable}
+                  onClick={(e) => add(e)}
+                >
+                  Add to cart
+                </button>
+                <button
+                  type="button"
+                  className="pg-btn-primary"
+                  disabled={unavailable}
+                  onClick={(e) => add(e, true)}
+                >
+                  Buy now
+                </button>
+              </div>
+            )}
             <div className="pg-assure pg-desk">
-              <div><b>✔</b> 100% original</div>
-              <div><b>↩</b> {returnText(p)}</div>
-              <div><b>🔒</b> Safe checkout</div>
+              <div>
+                <b>✔</b> 100% original
+              </div>
+              <div>
+                <b>↩</b> {returnText(p)}
+              </div>
+              <div>
+                <b>🔒</b> Safe checkout
+              </div>
             </div>
           </div>
           <div className="pg-pdp-info">
@@ -251,7 +266,9 @@ export default function Product({ productId }) {
             <p className="pg-rating">
               {p.average_rating != null ? (
                 <>
-                  <span className="pg-rbox">{Number(p.average_rating).toFixed(1)} ★</span>
+                  <span className="pg-rbox">
+                    {Number(p.average_rating).toFixed(1)} ★
+                  </span>
                   <a href="#reviews" onClick={() => setTab('reviews')}>
                     {p.review_count} reviews
                   </a>
@@ -271,7 +288,14 @@ export default function Product({ productId }) {
                 )}
               </div>
               <div className="pg-ptax">Inclusive of all taxes · Free delivery</div>
-              {off > 0 && <span className="pg-save">You save {money(mrp - price)}</span>}
+              {Number(variant?.prepaid_discount) > 0 && (
+                <span className="pg-prepaid">
+                  Extra {money(variant.prepaid_discount)} off on online payment
+                </span>
+              )}
+              {off > 0 && (
+                <span className="pg-save">You save {money(mrp - price)}</span>
+              )}
             </div>
             {coupons.length > 0 && (
               <div className="pg-offers">
@@ -289,30 +313,34 @@ export default function Product({ productId }) {
                 <legend>
                   Size
                   {p.size_guide && (
-                    <a className="pg-guide" href="#details" onClick={() => setTab('details')}>
+                    <a
+                      className="pg-guide"
+                      href="#details"
+                      onClick={() => setTab('details')}
+                    >
                       Size guide
                     </a>
                   )}
                 </legend>
                 <div className="pg-chips">
-                  {[...new Set((p.variants || []).map((v) => v.size || 'Standard'))].map(
-                    (size) => {
-                      const match = p.variants.find(
-                        (v) => (v.size || 'Standard') === size && Number(v.stock) > 0,
-                      );
-                      return (
-                        <button
-                          type="button"
-                          key={size}
-                          disabled={!match}
-                          aria-pressed={(variant?.size || 'Standard') === size}
-                          onClick={() => pick(match)}
-                        >
-                          {size}
-                        </button>
-                      );
-                    },
-                  )}
+                  {[
+                    ...new Set((p.variants || []).map((v) => v.size || 'Standard')),
+                  ].map((size) => {
+                    const match = p.variants.find(
+                      (v) => (v.size || 'Standard') === size && Number(v.stock) > 0,
+                    );
+                    return (
+                      <button
+                        type="button"
+                        key={size}
+                        disabled={!match}
+                        aria-pressed={(variant?.size || 'Standard') === size}
+                        onClick={() => pick(match)}
+                      >
+                        {size}
+                      </button>
+                    );
+                  })}
                 </div>
               </fieldset>
               <fieldset className="pg-opt">
@@ -356,14 +384,27 @@ export default function Product({ productId }) {
             <div className="pg-deliv">
               <DeliveryCheck />
               <div className="pg-perks">
-                {codEnabled && <div><span>💵</span>Cash on Delivery<small>Pay when it arrives</small></div>}
-                <div><span>↩</span>{returnText(p)}<small>On eligible orders</small></div>
-                <div><span>🔒</span>Secure payment<small>{codEnabled ? 'UPI, cards, COD' : 'UPI and cards'}</small></div>
+                {codEnabled && (
+                  <div>
+                    <span>💵</span>Cash on Delivery<small>Pay when it arrives</small>
+                  </div>
+                )}
+                <div>
+                  <span>↩</span>
+                  {returnText(p)}
+                  <small>On eligible orders</small>
+                </div>
+                <div>
+                  <span>🔒</span>Secure payment
+                  <small>{codEnabled ? 'UPI, cards, COD' : 'UPI and cards'}</small>
+                </div>
               </div>
             </div>
             {p.seller && (
               <div className="pg-seller">
-                <b className="pg-sav">{String(p.seller.store_name || 'S')[0].toUpperCase()}</b>
+                <b className="pg-sav">
+                  {String(p.seller.store_name || 'S')[0].toUpperCase()}
+                </b>
                 <div>
                   <b>Sold by {p.seller.store_name}</b>
                 </div>
@@ -372,7 +413,14 @@ export default function Product({ productId }) {
             )}
           </div>
         </div>
-        <ProductTabs p={p} variant={variant} tab={tab} setTab={setTab} review={review} busy={busy || adding} />
+        <ProductTabs
+          p={p}
+          variant={variant}
+          tab={tab}
+          setTab={setTab}
+          review={review}
+          busy={busy || adding}
+        />
         {others.length > 0 && (
           <section className="pg-similar">
             <div className="market-section-heading">
@@ -389,23 +437,38 @@ export default function Product({ productId }) {
           </section>
         )}
         <ProductFeed
-          params="sort=newest"
           title="More products for you"
           exclude={[p.id, ...others.map((item) => item.id)]}
         />
       </div>
-      <div className="pg-stickybuy">
-        <div className="pg-sp">
-          <b>{variant ? money(price) : '—'}</b>
-          {off > 0 && <s>{money(mrp)}</s>}
+      {away ? (
+        <p className="pg-away pg-stickybuy" role="status">
+          {away}
+        </p>
+      ) : (
+        <div className="pg-stickybuy">
+          <div className="pg-sp">
+            <b>{variant ? money(price) : '—'}</b>
+            {off > 0 && <s>{money(mrp)}</s>}
+          </div>
+          <button
+            type="button"
+            className="pg-btn-outline"
+            disabled={unavailable}
+            onClick={(e) => add(e)}
+          >
+            Add to cart
+          </button>
+          <button
+            type="button"
+            className="pg-btn-primary"
+            disabled={unavailable}
+            onClick={(e) => add(e, true)}
+          >
+            Buy now
+          </button>
         </div>
-        <button type="button" className="pg-btn-outline" disabled={unavailable} onClick={(e) => add(e)}>
-          Add to cart
-        </button>
-        <button type="button" className="pg-btn-primary" disabled={unavailable} onClick={(e) => add(e, true)}>
-          Buy now
-        </button>
-      </div>
+      )}
     </section>
   );
 }

@@ -6,7 +6,7 @@ import { ProductCard } from './catalog';
 import { ErrorState } from './ui';
 const Products = createContext(null);
 export function HomeProducts({ children }) {
-  const resource = useResource('/products/?page=1&page_size=100&sort=newest', {
+  const resource = useResource('/products/?page=1&page_size=100', {
     public: true,
   });
   return <Products.Provider value={resource}>{children}</Products.Provider>;

@@ -11,3 +11,10 @@ test('returnText', () => {
   assert.equal(returnText({ return_policy: 'weird' }), 'Easy returns');
   assert.equal(returnText(null), 'Easy returns');
 });
+
+test('awayText shows the last IST day away', async () => {
+  const { awayText } = await import('../lib/product-info.mjs');
+  assert.equal(awayText(null), '');
+  // 3 Nov 00:00 IST end means the seller is away through 2 Nov.
+  assert.equal(awayText('2026-11-02T18:30:00Z'), 'Currently unavailable — seller is away until 2 Nov');
+});

@@ -29,7 +29,7 @@ test('catalog accepts both response shapes and uses documented search/sort pagin
     catalogQuery({ search: ' blue shirt ', sort: 'invalid', page: -2, pageSize: 1000 }),
   );
   assert.equal(p.get('search'), 'blue shirt');
-  assert.equal(p.get('sort'), 'newest');
+  assert.equal(p.get('sort'), null); // unknown sort falls back to relevance (no param)
   assert.equal(new URLSearchParams(catalogQuery({ sort: 'popular' })).get('sort'), 'popular');
   assert.equal(p.get('page'), '1');
   assert.equal(p.get('page_size'), '100');

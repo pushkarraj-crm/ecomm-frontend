@@ -26,4 +26,4 @@ test('removeFilter price removes the pair', () => {
   assert.equal(q.has('min_price') || q.has('max_price'), false);
   assert.equal(q.get('size'), 'M');
 });
-test('SORTS default first', () => assert.equal(SORTS[0].value, 'newest'));
+test('SORTS default first is relevance (no sort param)', () => assert.equal(SORTS[0].value, ''));

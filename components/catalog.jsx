@@ -16,7 +16,7 @@ import { Empty, ErrorState, Loading } from './ui';
 import MarketIcon from './market-icon';
 import ProductFeed from './product-feed';
 import ListingFilters, { Sheet } from './listing-filters';
-import { SORTS, appliedFilters, removeFilter } from '@/lib/listing-query.mjs';
+import { RELEVANCE, SORTS, appliedFilters, removeFilter } from '@/lib/listing-query.mjs';
 import {
   orderedCategories,
   selectedCategoryIds,
@@ -26,6 +26,7 @@ import {
 } from '@/lib/categories.mjs';
 import { cardChoice } from '@/lib/card-variants.mjs';
 import { useAddToCart } from './add-to-cart';
+import { observeView } from '@/lib/product-stats.mjs';
 export function ProductCard({ product }) {
   const { wishlist, toggleWish } = useStore();
   const { addToCart, busy } = useAddToCart();
@@ -46,8 +47,10 @@ export function ProductCard({ product }) {
     ) || (product.variants || []).find((v) => Number(v.price) === Number(price));
   const original = Number(pricedVariant?.original_price);
   const off = discountPercent(price, original);
+  const card = useRef(null);
+  useEffect(() => observeView(card.current, product.id), [product.id]);
   return (
-    <article className={`store-product${pending != null ? ' is-choosing' : ''}`}>
+    <article ref={card} className={`store-product${pending != null ? ' is-choosing' : ''}`}>
       <div className="store-product-media">
         <Link href={url} aria-label={`View ${product.name}`}>
           {image ? (
@@ -86,13 +89,22 @@ export function ProductCard({ product }) {
           <strong>{price == null ? 'Price unavailable' : money(price)}</strong>
           {off > 0 && <del>{money(original)}</del>}
         </div>
+        {Number(product.prepaid_discount) > 0 && (
+          <span className="store-product-prepaid">
+            Extra {money(product.prepaid_discount)} off on online payment
+          </span>
+        )}
         {Number(product.review_count) > 0 && product.average_rating != null && (
           <span className="store-product-rating">
             {Number(product.average_rating).toFixed(1)} ★{' '}
             <span>({product.review_count})</span>
           </span>
         )}
-        {choice.kind === 'none' ? (
+        {choice.kind === 'away' ? (
+          <span className="store-product-oos" aria-disabled="true">
+            {choice.text}
+          </span>
+        ) : choice.kind === 'none' ? (
           <span className="store-product-oos" aria-disabled="true">
             Out of stock
           </span>
@@ -164,7 +176,7 @@ const FILTER_KEYS = [
 
 function HomeCatalog({ title, limit }) {
   const resource = useResource(
-    '/products/?' + catalogQuery({ sort: 'newest', pageSize: limit }),
+    '/products/?' + catalogQuery({ pageSize: limit }),
     { public: true },
   );
   return (
@@ -220,9 +232,9 @@ function Listing({ routeCategory }) {
   const query = new URLSearchParams(searchParams);
   if (routeCategory && !query.has('category') && !query.has('category_ids'))
     query.set('category', String(routeCategory.id));
-  const sort = SORTS.some((s) => s.value === query.get('sort')) ? query.get('sort') : 'newest',
+  const sort = SORTS.some((s) => s.value === query.get('sort')) ? query.get('sort') : RELEVANCE,
     search = query.get('search') || '';
-  const feedParams = new URLSearchParams({ sort });
+  const feedParams = new URLSearchParams(sort ? { sort } : {});
   if (search.trim()) feedParams.set('search', search.trim().slice(0, 100));
   for (const key of FILTER_KEYS) if (query.get(key)) feedParams.set(key, query.get(key));
   const categories = useResource('/products/categories/', { public: true });
@@ -277,7 +289,8 @@ function Listing({ routeCategory }) {
   }
   function setSort(value) {
     const next = new URLSearchParams(query);
-    next.set('sort', value);
+    if (value) next.set('sort', value);
+    else next.delete('sort');
     next.delete('page');
     go(next);
     setSheet(null);

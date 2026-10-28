@@ -2916,6 +2916,16 @@ section.pg-ck.container {
   .pg-hero-dots { left: 58px; }
 }
 
+/* seller ads: full-bleed 1600x600 banner, always labelled */
+.pg-slide.pg-slide-ad { display: block; background: var(--pg-surface); }
+.pg-ad-link { display: block; height: 100%; }
+.pg-ad-link:focus-visible { outline: 3px solid var(--pg-blue); outline-offset: -3px; }
+.pg-ad-link img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pg-ad-label { position: absolute; z-index: 3; top: 14px; right: 14px; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; color: #fff; background: #0b1d4acc; pointer-events: none; }
+@media (max-width: 760px) {
+  .pg-ad-link img { object-fit: contain; }
+}
+
 /* compact category circles: photo (or illustration) + one-line name */
 html .storefront-category-track { gap: 14px; padding: 4px 2px 8px; }
 html .storefront-category { flex: 0 0 96px; min-width: 0; gap: 6px; }
@@ -3012,3 +3022,39 @@ html[data-theme='dark'] .pg-policy mark {
 .pg-coupon .pg-coupon-toggle:hover { text-decoration: underline; }
 .pg-coupon .pg-coupon-offers button { background: transparent; color: var(--pg-text); }
 .pg-coupon .pg-coupon-none { color: var(--pg-muted); }
+/* Seller on leave: product page and cart notice (no buy buttons). */
+.pg-away {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #fff3e0;
+  color: #8a4b00;
+  font-weight: 600;
+}
+.pg-ci .pg-away {
+  margin: 6px 0;
+  font-size: 0.85rem;
+}
+@media (max-width: 991px) {
+  .pg-away.pg-stickybuy {
+    margin: 0;
+    border-radius: 0;
+    justify-content: center;
+  }
+}
+html[data-theme='dark'] .pg-away {
+  background: #3a2a10;
+  color: #ffcc80;
+}
+
+/* Seller-funded online-payment discount (backend prepaid_discount) */
+.pg-prepaid,
+.store-product-prepaid {
+  display: block;
+  color: var(--pg-green);
+  font-weight: 600;
+  font-size: 12px;
+}
+.pg-prepaid {
+  margin-top: 6px;
+}

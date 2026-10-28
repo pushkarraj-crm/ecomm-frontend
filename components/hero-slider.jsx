@@ -5,6 +5,16 @@ import { defaultHero, homepageSlides } from '@/lib/home-banner.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 import { HERO_COLLAGE_ROTATE_MS, collagePage } from '@/lib/home-rows.mjs';
 import { useResource } from './store-provider';
+import { API_BASE } from '@/lib/api.mjs';
+
+// Fire-and-forget counter for seller ads; the server ignores ads that are not live.
+function adBeacon(id, event) {
+  const url = `${API_BASE}/ads/${id}/${event}/`;
+  try {
+    if (!navigator.sendBeacon?.(url))
+      fetch(url, { method: 'POST', keepalive: true, mode: 'no-cors' }).catch(() => {});
+  } catch {}
+}
 
 const TONES = ['blue', 'orange', 'navy'];
 const DELAY = 5000;
@@ -41,6 +51,7 @@ export default function HeroSlider({ collage = [] }) {
       setCollageAt((value) => value + 1);
     }
   }
+  const seenAds = useRef(new Set());
   const touch = useRef(null);
   const swiped = useRef(false);
   const current = Math.min(index, slides.length - 1);
@@ -70,6 +81,12 @@ export default function HeroSlider({ collage = [] }) {
     );
     return () => clearTimeout(timer);
   }, [running, current, slides.length]);
+  useEffect(() => {
+    const slide = slides[current];
+    if (!slide?.sponsored || hidden || seenAds.current.has(slide.ad_id)) return;
+    seenAds.current.add(slide.ad_id); // one impression per ad per page view
+    adBeacon(slide.ad_id, 'impression');
+  }, [current, slides, hidden]);
   function choose(value) {
     setIndex((value + slides.length) % slides.length);
   }
@@ -120,6 +137,35 @@ export default function HeroSlider({ collage = [] }) {
       </div>
       <div className="pg-hero-slides" aria-live={running ? 'off' : 'polite'}>
         {slides.map((slide, i) => {
+          if (slide.sponsored)
+            return (
+              <div
+                key={slide.id}
+                className={`pg-slide pg-slide-ad${i === current ? ' on' : ''}`}
+                role="group"
+                aria-roledescription="slide"
+                aria-label={`${i + 1} of ${slides.length}, sponsored`}
+                aria-hidden={i === current ? undefined : 'true'}
+                inert={i === current ? undefined : true}
+              >
+                <Link
+                  href={slide.button_link}
+                  className="pg-ad-link"
+                  aria-label={`Sponsored: ${slide.image_alt}`}
+                  onClick={() => adBeacon(slide.ad_id, 'click')}
+                >
+                  <img
+                    src={slide.image}
+                    alt={slide.image_alt}
+                    width="1600"
+                    height="600"
+                  />
+                </Link>
+                <span className="pg-ad-label" aria-hidden="true">
+                  Sponsored
+                </span>
+              </div>
+            );
           const tiles =
             slide.id === defaultHero.id ? collagePage(collage, collageAt) : [];
           return (

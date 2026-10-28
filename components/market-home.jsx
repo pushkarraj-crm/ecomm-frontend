@@ -102,7 +102,7 @@ export default function MarketHome() {
     // fetch all candidates at once, then keep the first qualifying ones in seeded order
     Promise.allSettled(
       pool.map((category) =>
-        request(`/products/?category=${category.id}&page=1&page_size=15&sort=newest`, {
+        request(`/products/?category=${category.id}&page=1&page_size=15`, {
           public: true,
         }),
       ),
@@ -303,7 +303,7 @@ export default function MarketHome() {
         </div>
       </section>
       <section className="storefront-section storefront-container">
-        <ProductFeed params="sort=newest" title="Suggested for you" exclude={shownIds} />
+        <ProductFeed title="Suggested for you" exclude={shownIds} />
       </section>
       <section
         className="storefront-services storefront-container"

@@ -33,3 +33,28 @@ test('banner buttons cannot navigate to external or script URLs', () => {
     assert.equal(slide.button_link, '/shop/', button_link);
   }
 });
+test('sponsored seller ads follow the owner slides and are always labelled', () => {
+  const owner = { id: 1, title: 'Owner', image: '/a.webp', button_link: '/shop/' };
+  const ad = {
+    id: 'ad-7',
+    ad_id: 7,
+    title: 'Ad',
+    image: 'https://x.test/a.jpg',
+    button_link: '//evil.test',
+  };
+  const result = homepageSlides({
+    hero_slides: [owner],
+    sponsored_slides: [ad, { ...ad, ad_id: 'x' }],
+  });
+  assert.deepEqual(
+    result.map((s) => s.id),
+    [1, 'ad-7'],
+  );
+  assert.equal(result[1].sponsored, true);
+  assert.equal(result[1].button_link, '/shop/');
+  const fallback = homepageSlides({ sponsored_slides: [ad] });
+  assert.deepEqual(
+    fallback.map((s) => s.id),
+    ['default', 'ad-7'],
+  );
+});
