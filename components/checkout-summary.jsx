@@ -2,7 +2,15 @@
 import { money } from '@/lib/api.mjs';
 // Display only: the payable total is always the server's (order, then coupon preview);
 // the item subtotal is the fallback before either exists, as before.
-export default function CheckoutSummary({ items, quote, order, estimate = false, id, children }) {
+export default function CheckoutSummary({
+  items,
+  quote,
+  order,
+  estimate = false,
+  updating = false,
+  id,
+  children,
+}) {
   const count = items.reduce((sum, item) => sum + Number(item.quantity), 0);
   const subtotal = items.reduce(
     (sum, item) => sum + Number(item.price) * Number(item.quantity),
@@ -51,7 +59,9 @@ export default function CheckoutSummary({ items, quote, order, estimate = false,
         </div>
         <div className="pg-sum-total">
           <dt>{estimate ? 'Estimated total' : 'Total'}</dt>
-          <dd>{money(order?.total ?? quote?.total ?? subtotal)}</dd>
+          <dd aria-live="polite" aria-busy={updating}>
+            {updating ? 'Updating…' : money(order?.total ?? quote?.total ?? subtotal)}
+          </dd>
         </div>
       </dl>
       {saved > 0 && <p className="pg-saved">You save {money(saved)} on this order</p>}

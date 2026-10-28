@@ -143,22 +143,27 @@ function CheckoutContent() {
   // Online payment can carry sellers' prepaid discounts: ask the server again on every
   // payment-method, coupon or cart change (display only; the order total is the server's).
   const [methodQuote, setMethodQuote] = useState(null),
+    [repriceError, setRepriceError] = useState(''),
+    [repriceTry, setRepriceTry] = useState(0),
     appliedCode = quote?.coupon_code || '',
     cartKey = cart.items.map((i) => `${i.id}:${i.quantity}`).join(',');
   useEffect(() => {
     let active = true;
     setMethodQuote(null);
+    setRepriceError('');
     if (!cartKey) return;
     request('/orders/coupon/preview/', {
       method: 'POST',
       body: { coupon_code: appliedCode, payment_method: paymentMode },
     })
       .then((v) => active && setMethodQuote(v))
-      .catch(() => {});
+      .catch((e) => active && setRepriceError(e.message || 'Please try again.'));
     return () => {
       active = false;
     };
-  }, [paymentMode, appliedCode, cartKey]);
+  }, [paymentMode, appliedCode, cartKey, repriceTry]);
+  // the coupon quote has no online-payment discount, so say so until the server answers
+  const repricing = paymentMode === 'prepaid' && !methodQuote && !repriceError && !!cartKey;
   if ((cart.loading && !cart.items.length) || addresses.loading || profile.loading || gateway.loading)
     return <Loading text="Preparing checkout…" />;
   const failure =
@@ -266,7 +271,21 @@ function CheckoutContent() {
       items={items}
       side={
         <>
-          <CheckoutSummary items={items} quote={methodQuote || quote} order={checkoutOrder} />
+          <CheckoutSummary
+            items={items}
+            quote={methodQuote || quote}
+            order={checkoutOrder}
+            updating={repricing && !checkoutOrder}
+          >
+            {repriceError && !checkoutOrder && (
+              <p className="pg-sum-error" role="alert">
+                Couldn’t update the price for this payment method. {repriceError}{' '}
+                <button type="button" onClick={() => setRepriceTry((n) => n + 1)}>
+                  Retry
+                </button>
+              </p>
+            )}
+          </CheckoutSummary>
           <CouponBox state={couponState} locked={locked} />
         </>
       }
