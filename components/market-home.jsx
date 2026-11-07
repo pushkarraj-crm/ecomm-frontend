@@ -14,6 +14,7 @@ import MarketIcon from './market-icon';
 import CategoryArt from './category-art';
 import HorizontalScroll from './horizontal-scroll';
 import HeroSlider from './hero-slider';
+import OfferTicker from './offer-ticker';
 import ProductFeed from './product-feed';
 
 function Countdown() {
@@ -173,19 +174,8 @@ export default function MarketHome() {
     <div className="storefront-home pg-home" ref={root}>
       <h1 className="visually-hidden">Prigamart — online shopping</h1>
       <HeroSlider collage={heroProducts(catalog, Infinity)} />
-      <div className="storefront-values storefront-container">
-        <span>
-          <MarketIcon name="layers" /> Everyday discoveries
-        </span>
-        <span>
-          <MarketIcon name="heart" /> Save your favourites
-        </span>
-        <span>
-          <MarketIcon name="store" /> Independent sellers
-        </span>
-      </div>
       <section
-        className="storefront-section storefront-container pg-reveal"
+        className="storefront-section storefront-container pg-reveal pg-home-cats"
         aria-labelledby="home-categories-title"
       >
         <div className="storefront-section-heading">
@@ -228,6 +218,7 @@ export default function MarketHome() {
           </HorizontalScroll>
         )}
       </section>
+      <OfferTicker />
       {(products.loading || products.error) && (
         <section className="storefront-section storefront-container">
           {products.loading ? (
@@ -333,6 +324,17 @@ export default function MarketHome() {
           <Link href="/help-center/">Help centre →</Link>
         </article>
       </section>
+      <div className="storefront-values storefront-container">
+        <span>
+          <MarketIcon name="layers" /> Everyday discoveries
+        </span>
+        <span>
+          <MarketIcon name="heart" /> Save your favourites
+        </span>
+        <span>
+          <MarketIcon name="store" /> Independent sellers
+        </span>
+      </div>
     </div>
   );
 }

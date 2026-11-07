@@ -1,7 +1,6 @@
 import { StoreProvider } from '@/components/store-provider';
 import { Poppins } from 'next/font/google';
 import Header from '@/components/header';
-import OfferTicker from '@/components/offer-ticker';
 import TabBar from '@/components/tab-bar';
 import { SELLER_APP_URL } from '@/lib/api.mjs';
 import './globals.css';
@@ -50,7 +49,6 @@ export default async function RootLayout({ children }) {
             Skip to content
           </a>
           <Header />
-          <OfferTicker />
           <main id="main-content">{children}</main>
           <footer className="market-footer pg-footer">
             <div>
