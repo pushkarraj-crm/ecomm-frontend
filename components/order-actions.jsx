@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
-import { request } from '@/lib/api.mjs';
+import { download, request } from '@/lib/api.mjs';
+import { invoiceLink } from '@/lib/invoice.mjs';
 export default function OrderActions({ shipment, paid, onReload }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -27,6 +28,19 @@ export default function OrderActions({ shipment, paid, onReload }) {
   }
   const unpaidCOD = shipment.payment_method === 'cod' && !paid;
   const safeTracking = /^https:\/\//i.test(shipment.tracking_url || '');
+  const invoice = invoiceLink(shipment);
+  async function getInvoice() {
+    if (busy) return;
+    setBusy(true);
+    setMessage('');
+    try {
+      await download(invoice.path, invoice.name);
+    } catch (e) {
+      setMessage(e.message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <div className="market-order-actions">
       {shipment.carrier && (
@@ -38,6 +52,16 @@ export default function OrderActions({ shipment, paid, onReload }) {
         <a href={shipment.tracking_url} target="_blank" rel="noopener noreferrer">
           Track shipment ↗
         </a>
+      )}
+      {invoice && (
+        <button
+          className="market-outline-button"
+          type="button"
+          disabled={busy}
+          onClick={getInvoice}
+        >
+          {busy ? 'Preparing invoice…' : 'Download invoice'}
+        </button>
       )}
       {(shipment.customer_requests || []).map((r) => (
         <div className="market-request" key={r.id}>
