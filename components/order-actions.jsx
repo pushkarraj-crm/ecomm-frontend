@@ -5,7 +5,8 @@ import { invoiceLink } from '@/lib/invoice.mjs';
 export default function OrderActions({ shipment, paid, onReload }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
-    [message, setMessage] = useState('');
+    [message, setMessage] = useState(''),
+    [downloading, setDownloading] = useState(false);
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
@@ -30,15 +31,15 @@ export default function OrderActions({ shipment, paid, onReload }) {
   const safeTracking = /^https:\/\//i.test(shipment.tracking_url || '');
   const invoice = invoiceLink(shipment);
   async function getInvoice() {
-    if (busy) return;
-    setBusy(true);
+    if (downloading) return;
+    setDownloading(true);
     setMessage('');
     try {
       await download(invoice.path, invoice.name);
     } catch (e) {
       setMessage(e.message);
     } finally {
-      setBusy(false);
+      setDownloading(false);
     }
   }
   return (
@@ -57,10 +58,10 @@ export default function OrderActions({ shipment, paid, onReload }) {
         <button
           className="market-outline-button"
           type="button"
-          disabled={busy}
+          disabled={downloading}
           onClick={getInvoice}
         >
-          {busy ? 'Preparing invoice…' : 'Download invoice'}
+          {downloading ? 'Preparing invoice…' : 'Download invoice'}
         </button>
       )}
       {(shipment.customer_requests || []).map((r) => (
