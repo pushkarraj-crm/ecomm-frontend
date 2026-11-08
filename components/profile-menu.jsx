@@ -44,7 +44,7 @@ export default function ProfileMenu() {
     : /^\+?91\d{10}$/.test(digits)
       ? '+91 ' + digits.slice(-10)
       : storedMobile;
-  const account = session?.seller ? '/seller-dashboard/' : '/account-info/';
+  const account = session?.seller ? '/seller-dashboard/' : '/account/';
   return (
     <details
       ref={menu}

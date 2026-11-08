@@ -26,18 +26,19 @@ export function Field({
   type = 'text',
   required = true,
   children,
+  id = name,
   ...props
 }) {
   return (
     <div className="rbt-input-field-grp mb--16">
-      <label className="rbt-field-label" htmlFor={name}>
+      <label className="rbt-field-label" htmlFor={id}>
         {label}
         {required && ' *'}
       </label>
       {children || (
         <input
           className="rbt-input-field"
-          id={name}
+          id={id}
           name={name}
           type={type}
           required={required}
@@ -110,7 +111,7 @@ export function AuthGate({ children }) {
     return <Loading text="Opening your account…" />;
   return children;
 }
-export function AccountNav() {
+export function LogoutButton({ className }) {
   const { session, notify } = useStore();
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -130,13 +131,18 @@ export function AccountNav() {
     }
   }
   return (
+    <button type="button" className={className} onClick={logout} disabled={busy}>
+      Log out
+    </button>
+  );
+}
+export function AccountNav() {
+  return (
     <nav className="next-account-nav" aria-label="Account navigation">
-      <Link href="/account-info/">Personal information</Link>
+      <Link href="/account/">My account</Link>
       <Link href="/my-order-history/">My orders</Link>
       <Link href="/wishlist/">Wishlist</Link>
-      <button onClick={logout} disabled={busy}>
-        Log out
-      </button>
+      <LogoutButton />
     </nav>
   );
 }

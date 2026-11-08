@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { download, request } from '@/lib/api.mjs';
 import { invoiceLink } from '@/lib/invoice.mjs';
+import RefundStatus from './refund-status';
 export default function OrderActions({ shipment, paid, onReload }) {
   const [open, setOpen] = useState(false),
     [busy, setBusy] = useState(false),
@@ -78,6 +79,7 @@ export default function OrderActions({ shipment, paid, onReload }) {
           {r.response && <p>Seller/support response: {r.response}</p>}
         </div>
       ))}
+      <RefundStatus state={shipment.refund_status} onReload={onReload} />
       {(paid || (unpaidCOD && shipment.status === 'pending')) && (
         <button
           className="market-outline-button"

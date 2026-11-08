@@ -7,6 +7,7 @@ export default function robots() {
       allow: '/',
       disallow: [
         '/account-info/',
+        '/account/',
         '/cart/',
         '/checkout-delivery-step-one/',
         '/checkout-thankyou/',

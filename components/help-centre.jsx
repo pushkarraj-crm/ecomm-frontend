@@ -51,7 +51,7 @@ export default function HelpCentre() {
             [
               'How do I change my address?',
               'Manage saved addresses in your account before starting checkout.',
-              '/account-info/',
+              '/account/addresses/',
             ],
           ].map(([title, text, url]) => (
             <article className="next-panel" key={title}>

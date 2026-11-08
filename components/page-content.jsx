@@ -8,7 +8,7 @@ import { policyPages } from '@/lib/policies.mjs';
 const Catalog = dynamic(() => import('./catalog'));
 const Product = dynamic(() => import('./product'));
 const Cart = dynamic(() => import('./cart'));
-const Account = dynamic(() => import('./account'));
+const Account = dynamic(() => import('./account-area'));
 const Orders = dynamic(() => import('./account').then((m) => m.Orders));
 const Wishlist = dynamic(() => import('./wishlist'));
 const Checkout = dynamic(() => import('./checkout'));
@@ -45,7 +45,7 @@ export default function PageContent({ page }) {
       content = <Cart />;
       break;
     case 'account':
-      content = <Account />;
+      content = <Account section="" />;
       break;
     case 'orders':
       content = <Orders />;

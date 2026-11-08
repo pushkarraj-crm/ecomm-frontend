@@ -7,7 +7,7 @@ const tabs = [
   ['/', 'Home', 'home'],
   ['/home/categories/', 'Categories', 'layers'],
   ['/wishlist/', 'Wishlist', 'heart'],
-  ['/account-info/', 'Account', 'user'],
+  ['/account/', 'Account', 'user'],
   ['/cart/', 'Cart', 'cart'],
 ];
 const hidden = /^\/(cart|checkout-delivery-step-one|checkout|checkout-thankyou)\/?$/;

@@ -73,7 +73,7 @@ export default async function RootLayout({ children }) {
             </nav>
             <nav aria-label="Footer account links">
               <strong>Sell with Prigamart</strong>
-              <a href="/account-info/">Your account</a>
+              <a href="/account/">Your account</a>
               <a href={SELLER_APP_URL + '/signup'} target="_blank" rel="noopener noreferrer">
                 Become a seller<span className="visually-hidden"> (opens in a new tab)</span>
               </a>
