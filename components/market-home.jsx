@@ -179,9 +179,9 @@ export default function MarketHome() {
         aria-labelledby="home-categories-title"
       >
         <div className="storefront-section-heading">
-          <h2 id="home-categories-title">Find your kind of favourite</h2>
+          <h2 id="home-categories-title">Shop by category</h2>
           <Link href="/home/categories/">
-            Explore categories <span aria-hidden="true">→</span>
+            View all <span aria-hidden="true">→</span>
           </Link>
         </div>
         {categories.loading ? (
