@@ -15,7 +15,15 @@ import { createPayUOrder, verifyPayUOrder } from '@/lib/payu-payment.mjs';
 import CheckoutPayment from './checkout-payment';
 import { createCODOrder } from '@/lib/cod-checkout.mjs';
 import { useResource, useStore } from './store-provider';
-import { AddressFields, AuthGate, Button, Empty, ErrorState, Field, Loading } from './ui';
+import {
+  AddressFields,
+  AuthGate,
+  Button,
+  Empty,
+  ErrorState,
+  Field,
+  Loading,
+} from './ui';
 import CheckoutSummary from './checkout-summary';
 import GoogleSignIn from './google-signin';
 import { EmptyCart, useServerCart } from './cart';
@@ -71,7 +79,9 @@ function LoginStep() {
       </form>
       <p>
         New to Prigamart?{' '}
-        <Link href={`/signup/?next=${encodeURIComponent(HERE)}`}>Create an account</Link>
+        <Link href={`/signup/?next=${encodeURIComponent(HERE)}`}>
+          Create an account
+        </Link>
       </p>
     </div>
   );
@@ -118,7 +128,6 @@ function CheckoutContent() {
     [saved, setSaved] = useState([]),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
-    [step, setStep] = useState(2),
     [checkoutOrder, setCheckoutOrder] = useState(null);
   const couponState = useCoupon(),
     { coupon, quote, couponBusy } = couponState;
@@ -129,7 +138,10 @@ function CheckoutContent() {
     if (signingOut) return;
     setSigningOut(true);
     try {
-      await request('/auth/logout/', { method: 'POST', body: { refresh: session?.refresh } });
+      await request('/auth/logout/', {
+        method: 'POST',
+        body: { refresh: session?.refresh },
+      });
     } catch {
     } finally {
       clearSession();
@@ -163,8 +175,14 @@ function CheckoutContent() {
     };
   }, [paymentMode, appliedCode, cartKey, repriceTry]);
   // the coupon quote has no online-payment discount, so say so until the server answers
-  const repricing = paymentMode === 'prepaid' && !methodQuote && !repriceError && !!cartKey;
-  if ((cart.loading && !cart.items.length) || addresses.loading || profile.loading || gateway.loading)
+  const repricing =
+    paymentMode === 'prepaid' && !methodQuote && !repriceError && !!cartKey;
+  if (
+    (cart.loading && !cart.items.length) ||
+    addresses.loading ||
+    profile.loading ||
+    gateway.loading
+  )
     return <Loading text="Preparing checkout…" />;
   const failure =
     cart.error ||
@@ -186,19 +204,15 @@ function CheckoutContent() {
   const items = cart.items,
     rows = [...itemsOf(addresses.data), ...saved];
   if (!items.length) return <Empty title="Your cart is empty" />;
-  function goTo(n) {
-    setStep(n);
-    // move focus to the newly opened step so keyboard and screen-reader users aren't dropped to <body>
-    requestAnimationFrame(() => document.getElementById(`checkout-step-${n}`)?.focus());
-  }
-  function toPayment() {
-    if (document.getElementById('checkout-delivery-form')?.reportValidity()) goTo(3);
-  }
   async function submit(e) {
     e.preventDefault();
-    // Enter in an address field must not place the order before a payment method is chosen
-    if (step !== 3) return toPayment();
     if (busy || couponBusy || checkoutOrder) return;
+    if (
+      paymentMode === 'cod' ? !gateway.data?.cod_enabled : !gateway.data?.configured
+    ) {
+      setError('This payment method is not available. Choose another method.');
+      return;
+    }
     if (coupon.trim() && !quote) {
       setError('Apply your coupon code or clear it before continuing to payment.');
       return;
@@ -263,11 +277,10 @@ function CheckoutContent() {
       setBusy(false);
     }
   }
-  const chosen = rows.find((a) => String(a.id) === selection);
   const locked = busy || !!checkoutOrder;
   return (
     <CheckoutShell
-      at={step === 3 ? 3 : 2}
+      at={3}
       items={items}
       side={
         <>
@@ -290,35 +303,33 @@ function CheckoutContent() {
         </>
       }
     >
-      <AccStep n={1} title="Login" done note={`Signed in as ${session.email || 'customer'}`} />
       <AccStep
-        n={2}
-        title="Delivery address"
-        open={step === 2}
-        done={step === 3}
-        note={
-          step === 3
-            ? chosen
-              ? `${chosen.label || 'Saved address'}: ${addressText(chosen)}`
-              : 'New address'
-            : undefined
-        }
-        action={
-          step === 3 &&
-          !locked && (
-            <button type="button" className="pg-btn-outline pg-sm" onClick={() => goTo(2)}>
-              Change
-            </button>
-          )
-        }
-      >
+        n={1}
+        title="Login"
+        done
+        note={`Signed in as ${session.email || 'customer'}`}
+      />
+      <AccStep n={2} title="Delivery address" open>
         <p className="pg-ck-mail">
           Order updates will be sent to <b>{session.email}</b>{' '}
-          <button type="button" className="pg-ck-link" onClick={changeAccount} disabled={locked || signingOut}>
+          <button
+            type="button"
+            className="pg-ck-link"
+            onClick={changeAccount}
+            disabled={locked || signingOut}
+          >
             Change
           </button>
         </p>
-        <form id="checkout-delivery-form" onSubmit={submit}>
+        <form
+          id="checkout-delivery-form"
+          onSubmit={submit}
+          onKeyDown={(event) => {
+            // Keep Enter in address inputs from accidentally placing an order.
+            if (event.key === 'Enter' && event.target.tagName === 'INPUT')
+              event.preventDefault();
+          }}
+        >
           <fieldset disabled={locked} className="pg-plain">
             <div className="pg-two">
               <Field
@@ -366,13 +377,10 @@ function CheckoutContent() {
                 <AddressFields />
               </div>
             )}
-            <button type="button" className="pg-btn-primary" onClick={toPayment}>
-              Deliver here
-            </button>
           </fieldset>
         </form>
       </AccStep>
-      <AccStep n={3} title="Payment" open={step === 3} disabled={step !== 3}>
+      <AccStep n={3} title="Payment" open>
         <div role="radiogroup" aria-label="Payment method">
           <RadioCard
             name="payment_mode"
@@ -417,11 +425,7 @@ function CheckoutContent() {
                 : !gateway.data?.configured)
             }
           >
-            {busy
-              ? 'Preparing your order…'
-              : paymentMode === 'cod'
-                ? 'Place order'
-                : 'Continue to payment'}
+            {busy ? 'Preparing your order…' : 'Place order'}
           </button>
         )}
         {paymentMode === 'prepaid' && (
@@ -496,7 +500,9 @@ export default function Checkout() {
 }
 const CONFETTI = Array.from({ length: 18 }, (_, n) => ({
   left: `${(n * 37) % 100}%`,
-  background: ['var(--pg-blue)', 'var(--pg-orange)', '#2e7d32', 'var(--pg-badge)'][n % 4],
+  background: ['var(--pg-blue)', 'var(--pg-orange)', '#2e7d32', 'var(--pg-badge)'][
+    n % 4
+  ],
   animationDelay: `${(n % 6) * 0.12}s`,
 }));
 export function ThankYou() {
