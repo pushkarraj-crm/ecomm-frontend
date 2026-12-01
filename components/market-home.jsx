@@ -2,10 +2,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { categoryUrl } from '@/lib/categories.mjs';
 import Link from 'next/link';
-import { catalogQuery, itemsOf, productImages, request } from '@/lib/api.mjs';
+import { catalogQuery, itemsOf, request } from '@/lib/api.mjs';
 import { offerText } from '@/lib/offers.mjs';
 import { secondsToIstMidnight } from '@/lib/deal-timer.mjs';
-import { heroProducts, isDiscounted, recentProducts, rotationSlot, seededOrder } from '@/lib/home-rows.mjs';
+import {
+  featuredCategoryCandidates,
+  heroProducts,
+  isDiscounted,
+  recentProducts,
+} from '@/lib/home-rows.mjs';
 import { categoryPhotos, orderedCategories } from '@/lib/categories.mjs';
 import { useResource, useStore } from './store-provider';
 import { ProductCard } from './catalog';
@@ -46,7 +51,10 @@ function Countdown() {
 function ProductRow({ id, title, href, products }) {
   if (!products.length) return null;
   return (
-    <section className="storefront-section storefront-container pg-reveal" aria-labelledby={id}>
+    <section
+      className="storefront-section storefront-container pg-reveal"
+      aria-labelledby={id}
+    >
       <div className="storefront-section-heading">
         <h2 id={id}>{title}</h2>
         {href && (
@@ -55,7 +63,12 @@ function ProductRow({ id, title, href, products }) {
           </Link>
         )}
       </div>
-      <HorizontalScroll label={title} stepByItem className="pg-row-scroll" trackClassName="pg-row-track">
+      <HorizontalScroll
+        label={title}
+        stepByItem
+        className="pg-row-scroll"
+        trackClassName="pg-row-track"
+      >
         {products.map((product) => (
           <ProductCard key={product.id} product={product} />
         ))}
@@ -66,7 +79,6 @@ function ProductRow({ id, title, href, products }) {
 
 const FEATURED_ROWS = 2;
 const FEATURED_MIN_PRODUCTS = 4;
-const FEATURED_MAX_FETCHES = 8;
 
 const OFFERS = [
   ['Free delivery', 'On every order, no minimum'],
@@ -77,6 +89,7 @@ const OFFERS = [
 export default function MarketHome() {
   const { codEnabled, coupons } = useStore();
   const categories = useResource('/products/categories/', { public: true });
+  const content = useResource('/products/store-content/', { public: true });
   const products = useResource('/products/?page=1&page_size=24&sort=newest', {
     public: true,
   });
@@ -94,11 +107,14 @@ export default function MarketHome() {
   const topCategories = orderedCategories(itemsOf(categories.data));
   const [featured, setFeatured] = useState([]);
   useEffect(() => {
-    if (now == null || categories.loading) return;
-    const pool = seededOrder(
-      topCategories.flatMap((category) => category.children || []),
-      rotationSlot(now),
-    ).slice(0, FEATURED_MAX_FETCHES);
+    if (now == null || categories.loading || content.loading) return;
+    const pool = featuredCategoryCandidates(
+      topCategories,
+      content.data?.category_highlights,
+      now,
+      FEATURED_MIN_PRODUCTS,
+      FEATURED_ROWS,
+    );
     let live = true;
     // fetch all candidates at once, then keep the first qualifying ones in seeded order
     Promise.allSettled(
@@ -122,31 +138,30 @@ export default function MarketHome() {
     return () => {
       live = false;
     };
-  }, [now, categories.loading, categories.data]);
-  const shownIds = [...deals, ...arrivals, ...popular, ...featured.flatMap((row) => row.products)].map(
-    (product) => product.id,
-  );
+  }, [now, categories.loading, categories.data, content.loading, content.data]);
+  const shownIds = [
+    ...deals,
+    ...arrivals,
+    ...popular,
+    ...featured.flatMap((row) => row.products),
+  ].map((product) => product.id);
   const known = categoryPhotos(topCategories, catalog);
-  const [fetchedPhotos, setFetchedPhotos] = useState({});
-  const asked = useRef(new Set());
-  useEffect(() => {
-    if (products.loading || categories.loading) return;
-    // only categories with no own image and no loaded product get one public lookup each
-    for (const category of topCategories) {
-      if (known[category.id] || asked.current.has(category.id)) continue;
-      asked.current.add(category.id);
-      request(`/products/?category=${category.id}&page=1&page_size=1`, { public: true })
-        .then((data) => {
-          const first = itemsOf(data)[0];
-          const photo = first ? productImages(first)[0] || '' : '';
-          if (photo) setFetchedPhotos((current) => ({ ...current, [category.id]: photo }));
-        })
-        .catch(() => {});
-    }
-  }, [products.loading, categories.loading, categories.data, products.data]);
+  const highlightPhotos = Object.fromEntries(
+    (content.data?.category_highlights || []).map((category) => [
+      category.id,
+      category.image || category.photos?.[0] || '',
+    ]),
+  );
   const offerTiles = [
     ...OFFERS.slice(0, 2),
-    ...(coupons[0] ? [[offerText(coupons[0]), `Valid till ${new Date(coupons[0].expires_at).toLocaleDateString('en-IN')}`]] : []),
+    ...(coupons[0]
+      ? [
+          [
+            offerText(coupons[0]),
+            `Valid till ${new Date(coupons[0].expires_at).toLocaleDateString('en-IN')}`,
+          ],
+        ]
+      : []),
     ...OFFERS.slice(2),
   ].filter(([title]) => codEnabled || title !== 'Cash on Delivery');
   const root = useRef(null);
@@ -169,11 +184,18 @@ export default function MarketHome() {
     );
     els.forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [products.loading, categories.loading, deals.length, arrivals.length, popular.length, featured.length]);
+  }, [
+    products.loading,
+    categories.loading,
+    deals.length,
+    arrivals.length,
+    popular.length,
+    featured.length,
+  ]);
   return (
     <div className="storefront-home pg-home" ref={root}>
       <h1 className="visually-hidden">Prigamart — online shopping</h1>
-      <HeroSlider collage={heroProducts(catalog, Infinity)} />
+      <HeroSlider collage={heroProducts(catalog, Infinity)} content={content.data} />
       <section
         className="storefront-section storefront-container pg-reveal pg-home-cats"
         aria-labelledby="home-categories-title"
@@ -196,7 +218,7 @@ export default function MarketHome() {
             trackClassName="storefront-category-track"
           >
             {topCategories.map((category, index) => {
-              const photo = known[category.id] || fetchedPhotos[category.id];
+              const photo = known[category.id] || highlightPhotos[category.id];
               return (
                 <Link
                   className={`storefront-category pg-cat tone-${index % 4}`}
@@ -206,7 +228,14 @@ export default function MarketHome() {
                 >
                   <span className="pg-cat-pic">
                     {photo ? (
-                      <img src={photo} alt="" width="84" height="84" loading="lazy" decoding="async" />
+                      <img
+                        src={photo}
+                        alt=""
+                        width="84"
+                        height="84"
+                        loading="lazy"
+                        decoding="async"
+                      />
                     ) : (
                       <CategoryArt name={category.name} />
                     )}
@@ -241,7 +270,12 @@ export default function MarketHome() {
               </div>
               <Countdown />
             </div>
-            <HorizontalScroll label="deals" stepByItem className="pg-row-scroll" trackClassName="pg-row-track">
+            <HorizontalScroll
+              label="deals"
+              stepByItem
+              className="pg-row-scroll"
+              trackClassName="pg-row-track"
+            >
               {deals.map((product) => (
                 <ProductCard key={product.id} product={product} />
               ))}

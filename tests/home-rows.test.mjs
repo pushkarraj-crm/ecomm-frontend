@@ -1,6 +1,12 @@
+import { featuredCategoryCandidates } from '../lib/home-rows.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { JUST_ARRIVED_HOURS, recentProducts, rotationSlot, seededOrder } from '../lib/home-rows.mjs';
+import {
+  JUST_ARRIVED_HOURS,
+  recentProducts,
+  rotationSlot,
+  seededOrder,
+} from '../lib/home-rows.mjs';
 
 const now = Date.parse('2026-10-25T12:00:00Z');
 const ago = (hours) => new Date(now - hours * 3600 * 1000).toISOString();
@@ -45,11 +51,29 @@ test('heroProducts picks in-stock products with photos, discounted first, then n
     id,
     name: `P${id}`,
     created_at: created,
-    variants: [{ price: 100, original_price: mrp, stock, images: img ? [`https://cdn.example/${id}.jpg`] : [] }],
+    variants: [
+      {
+        price: 100,
+        original_price: mrp,
+        stock,
+        images: img ? [`https://cdn.example/${id}.jpg`] : [],
+      },
+    ],
   });
-  const list = [p(1), p(2, { mrp: 150 }), p(3, { stock: 0, mrp: 200 }), p(4, { img: false }), p(5), p(6, { mrp: 120 }), p(7)];
+  const list = [
+    p(1),
+    p(2, { mrp: 150 }),
+    p(3, { stock: 0, mrp: 200 }),
+    p(4, { img: false }),
+    p(5),
+    p(6, { mrp: 120 }),
+    p(7),
+  ];
   const picked = heroProducts(list);
-  assert.deepEqual(picked.map((x) => x.product.id), [2, 6, 1, 5]);
+  assert.deepEqual(
+    picked.map((x) => x.product.id),
+    [2, 6, 1, 5],
+  );
   assert.equal(picked[0].image, 'https://cdn.example/2.jpg');
   assert.deepEqual(heroProducts(list), picked);
   assert.deepEqual(heroProducts([]), []);
@@ -66,4 +90,26 @@ test('collagePage shows 4 at a time and wraps around the pool', async () => {
   assert.deepEqual(collagePage(pool, 3), [1, 2, 3, 4]);
   assert.deepEqual(collagePage([1, 2, 3], 5), [1, 2, 3]);
   assert.deepEqual(collagePage([], 1), []);
+});
+
+test('featured rows never probe empty categories and fetch at most two eligible rows', () => {
+  const categories = Array.from({ length: 13 }, (_, id) => ({
+    id: id + 1,
+    name: `Category ${id + 1}`,
+  }));
+  assert.deepEqual(
+    featuredCategoryCandidates(categories, [{ id: 1, products: 2 }], now),
+    [],
+  );
+  assert.deepEqual(featuredCategoryCandidates(categories, undefined, now), []);
+  const highlights = [
+    { id: 1, products: 4 },
+    { id: 3, products: 5 },
+    { id: 7, products: 8 },
+    { id: 2, products: 0 },
+  ];
+  const rows = featuredCategoryCandidates(categories, highlights, now);
+  assert.equal(rows.length, 2);
+  assert.ok(rows.every((row) => [1, 3, 7].includes(row.id)));
+  assert.deepEqual(rows, featuredCategoryCandidates(categories, highlights, now));
 });

@@ -21,9 +21,14 @@ const DELAY = 5000;
 // Flipkart-style row of wide banner cards: ~2 visible on desktop, one (plus a peek) on phone.
 // `collage`: real product photos for the default "New arrivals" card, 3 at a time,
 // rotating every HERO_COLLAGE_ROTATE_MS.
-export default function HeroSlider({ collage = [] }) {
-  const content = useResource('/products/store-content/', { public: true });
-  const slides = homepageSlides(content.data);
+export default function HeroSlider({ collage = [], content: providedContent }) {
+  const content = useResource('/products/store-content/', {
+    public: true,
+    enabled: providedContent === undefined,
+  });
+  const slides = homepageSlides(
+    providedContent === undefined ? content.data : providedContent,
+  );
   const track = useRef(null);
   const [index, setIndex] = useState(0);
   const [hold, setHold] = useState(false);

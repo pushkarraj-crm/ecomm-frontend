@@ -1,7 +1,21 @@
 'use client';
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { readSession, request } from '@/lib/api.mjs';
-import { addGuestItem, mergeGuestCart, readGuestCart, setGuestQuantity, removeGuestItem } from '@/lib/guest-cart.mjs';
+import { publicResource } from '@/lib/public-resource.mjs';
+import {
+  addGuestItem,
+  mergeGuestCart,
+  readGuestCart,
+  setGuestQuantity,
+  removeGuestItem,
+} from '@/lib/guest-cart.mjs';
 const Store = createContext(null);
 export function StoreProvider({ children }) {
   const [session, setSession] = useState(null),
@@ -67,14 +81,20 @@ export function StoreProvider({ children }) {
     }
     merging.current = true;
     const run = () =>
-      mergeGuestCart((body) => request('/customer/cart/add/', { method: 'POST', body })).then(
-        ({ dropped }) => {
-          if (dropped.length)
-            notify(`Couldn't move these items to your cart: ${dropped.map((i) => (i.name || 'an item') + (i.reason ? ` (${i.reason})` : '')).join(', ')}.`, true);
-        },
-      );
+      mergeGuestCart((body) =>
+        request('/customer/cart/add/', { method: 'POST', body }),
+      ).then(({ dropped }) => {
+        if (dropped.length)
+          notify(
+            `Couldn't move these items to your cart: ${dropped.map((i) => (i.name || 'an item') + (i.reason ? ` (${i.reason})` : '')).join(', ')}.`,
+            true,
+          );
+      });
     // lock stops two tabs merging at once; mergeGuestCart re-reads storage inside it
-    (navigator.locks ? navigator.locks.request('prigamart-guest-cart-merge', run) : run())
+    (navigator.locks
+      ? navigator.locks.request('prigamart-guest-cart-merge', run)
+      : run()
+    )
       .catch(() => {})
       .then(() => refreshCart())
       .catch(() => setCart(null))
@@ -110,8 +130,19 @@ export function StoreProvider({ children }) {
   return (
     <Store.Provider
       value={{
-        session, ready, cart, refreshCart, notify, wishlist, toggleWish,
-        guestCart, addToGuestCart, updateGuestCart, cartCount, codEnabled, coupons,
+        session,
+        ready,
+        cart,
+        refreshCart,
+        notify,
+        wishlist,
+        toggleWish,
+        guestCart,
+        addToGuestCart,
+        updateGuestCart,
+        cartCount,
+        codEnabled,
+        coupons,
       }}
     >
       {children}
@@ -146,7 +177,10 @@ export function useResource(path, options = {}) {
     setLoading(true);
     setError(null);
     setData(null);
-    request(path, { public: isPublic, signal: controller.signal })
+    const resource = isPublic
+      ? publicResource(path)
+      : request(path, { signal: controller.signal });
+    resource
       .then((result) => {
         if (!controller.signal.aborted) setData(result);
       })
