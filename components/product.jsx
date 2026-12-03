@@ -7,7 +7,7 @@ import { awayText, returnText } from '@/lib/product-info.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { money, productImages, request } from '@/lib/api.mjs';
+import { money, media, productImages, request } from '@/lib/api.mjs';
 import { useResource, useStore } from './store-provider';
 import { useAddToCart } from './add-to-cart';
 import DeliveryCheck from './delivery-check';
@@ -27,9 +27,7 @@ export default function Product({ productId }) {
   );
   const related = useResource(
     resource.data?.category
-      ? '/products/?category=' +
-          resource.data.category +
-          '&page=1&page_size=8'
+      ? '/products/?category=' + resource.data.category + '&page=1&page_size=8'
       : null,
     { public: true },
   );
@@ -45,7 +43,7 @@ export default function Product({ productId }) {
   const tracked = useRef(null);
   useEffect(() => {
     const p = resource.data;
-    if (!p) return;
+    if (!p || String(p.id) !== String(id)) return;
     setVariantId(
       String(
         (p.variants || []).find((v) => Number(v.stock) > 0)?.id ||
@@ -59,23 +57,24 @@ export default function Product({ productId }) {
       tracked.current = String(p.id);
       trackClick(p.id);
     }
-  }, [resource.data]);
+  }, [resource.data, id]);
   useEffect(() => {
     setShareUrl(window.location.href);
   }, [pathname]);
   useEffect(() => {
-    if (resource.data) {
+    if (resource.data && String(resource.data.id) === String(id)) {
       const canonical = productUrl(resource.data);
       if (pathname !== canonical) router.replace(canonical);
     }
-  }, [resource.data, pathname, router]);
+  }, [resource.data, pathname, router, id]);
   if (!id)
     return (
       <Empty title="Choose a product">
         <p>Browse the catalog to see product details.</p>
       </Empty>
     );
-  if (resource.loading) return <Loading text="Loading product…" />;
+  if (resource.loading || (resource.data && String(resource.data.id) !== String(id)))
+    return <Loading text="Loading product…" />;
   if (resource.error)
     return <ErrorState error={resource.error} retry={resource.reload} />;
   const p = resource.data;
@@ -327,7 +326,10 @@ export default function Product({ productId }) {
                     ...new Set((p.variants || []).map((v) => v.size || 'Standard')),
                   ].map((size) => {
                     const match = p.variants.find(
-                      (v) => (v.size || 'Standard') === size && Number(v.stock) > 0,
+                      (v) =>
+                        (v.size || 'Standard') === size &&
+                        v.color === variant?.color &&
+                        Number(v.stock) > 0,
                     );
                     return (
                       <button
@@ -346,7 +348,38 @@ export default function Product({ productId }) {
               <fieldset className="pg-opt">
                 <legend>Colour</legend>
                 <div className="pg-chips">
-                  {(p.variants || [])
+                  {(p.color_options || []).length > 1 &&
+                    p.color_options.map((option) => (
+                      <Link
+                        key={option.id}
+                        className="pg-color-link"
+                        href={productUrl(option)}
+                        prefetch={false}
+                        aria-current={
+                          String(option.id) === String(p.id) ? 'page' : undefined
+                        }
+                        aria-label={`View ${option.color}${option.in_stock ? '' : ' (out of stock)'}`}
+                      >
+                        {media(option.image) && (
+                          <img
+                            src={media(option.image)}
+                            width="40"
+                            height="48"
+                            alt=""
+                            loading="lazy"
+                          />
+                        )}
+                        <span>
+                          {option.color}
+                          {!option.in_stock && <small>Out of stock</small>}
+                        </span>
+                      </Link>
+                    ))}
+                  {((p.color_options || []).length > 1 &&
+                  new Set((p.variants || []).map((v) => v.color)).size === 1
+                    ? []
+                    : p.variants || []
+                  )
                     .filter((v) => v.size === variant?.size)
                     .map((v) => (
                       <button
