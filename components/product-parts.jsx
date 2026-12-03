@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { returnText } from '@/lib/product-info.mjs';
+import { returnText, heightText } from '@/lib/product-info.mjs';
 import { Field } from './ui';
 
 // Product-page tabs: details, specifications, reviews (+ form), returns.
@@ -29,6 +29,7 @@ export function ProductTabs({ p, variant, tab, setTab, review, busy }) {
       {tab === 'details' && (
         <>
           <p className="market-product-description">{p.description}</p>
+          {heightText(p) && <p className="market-product-height"><strong>Height:</strong> {heightText(p)}</p>}
           {p.size_guide && (
             <details className="market-size-guide" open>
               <summary>Size guide</summary>
