@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { categoryUrl } from '@/lib/categories.mjs';
 import Link from 'next/link';
-import { catalogQuery, itemsOf, request } from '@/lib/api.mjs';
+import { itemsOf, request } from '@/lib/api.mjs';
 import { offerText } from '@/lib/offers.mjs';
 import { secondsToIstMidnight } from '@/lib/deal-timer.mjs';
 import {
@@ -93,12 +93,7 @@ export default function MarketHome() {
   const products = useResource('/products/?page=1&page_size=24&sort=newest', {
     public: true,
   });
-  const popularResource = useResource(
-    '/products/?' + catalogQuery({ sort: 'popular', pageSize: 15 }),
-    { public: true },
-  );
   const catalog = itemsOf(products.data);
-  const popular = itemsOf(popularResource.data);
   // "now" only after mount, so server and first client render agree
   const [now, setNow] = useState(null);
   useEffect(() => setNow(Date.now()), []);
@@ -139,12 +134,6 @@ export default function MarketHome() {
       live = false;
     };
   }, [now, categories.loading, categories.data, content.loading, content.data]);
-  const shownIds = [
-    ...deals,
-    ...arrivals,
-    ...popular,
-    ...featured.flatMap((row) => row.products),
-  ].map((product) => product.id);
   const known = categoryPhotos(topCategories, catalog);
   const highlightPhotos = Object.fromEntries(
     (content.data?.category_highlights || []).map((category) => [
@@ -189,7 +178,6 @@ export default function MarketHome() {
     categories.loading,
     deals.length,
     arrivals.length,
-    popular.length,
     featured.length,
   ]);
   return (
@@ -304,7 +292,6 @@ export default function MarketHome() {
           </div>
         </section>
       )}
-      <ProductRow id="home-popular-title" title="Popular products" products={popular} />
       {featured.map(({ category, products: list }) => (
         <ProductRow
           key={category.id}
@@ -328,7 +315,7 @@ export default function MarketHome() {
         </div>
       </section>
       <section className="storefront-section storefront-container">
-        <ProductFeed title="Suggested for you" exclude={shownIds} />
+        <ProductFeed title="Popular products" params="sort=popular" />
       </section>
       <section
         className="storefront-services storefront-container"
