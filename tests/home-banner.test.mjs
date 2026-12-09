@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { homepageSlides, defaultBanners, categoryCard } from '../lib/home-banner.mjs';
+import { homepageSlides, categoryCard } from '../lib/home-banner.mjs';
 test('homepage slides preserve server order, cap results, and fall back safely', () => {
-  assert.deepEqual(homepageSlides(null), defaultBanners);
+  assert.deepEqual(homepageSlides(null), []);
   assert.deepEqual(
     homepageSlides({ hero_slides: [{ title: 'Missing image' }] }),
-    defaultBanners,
+    [],
   );
   const slides = Array.from({ length: 15 }, (_, id) => ({
     id,
@@ -56,7 +56,7 @@ test('sponsored seller ads follow the owner slides and are always labelled', () 
   const fallback = homepageSlides({ sponsored_slides: [ad] });
   assert.deepEqual(
     fallback.map((s) => s.id),
-    [...defaultBanners.map((s) => s.id), 'ad-7'],
+    ['ad-7'],
   );
 });
 

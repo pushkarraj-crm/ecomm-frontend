@@ -109,6 +109,8 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
     };
   }, [slides.length]);
 
+  if (!slides.length) return null;
+
   return (
     <section
       className="pg-bn storefront-container"
