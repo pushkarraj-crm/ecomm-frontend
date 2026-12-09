@@ -53,8 +53,13 @@ export default function Header() {
           <a href={SELLER_APP_URL + '/login'} target="_blank" rel="noopener noreferrer">
             Seller login<span className="visually-hidden"> (opens in a new tab)</span>
           </a>
-          <a href={SELLER_APP_URL + '/signup'} target="_blank" rel="noopener noreferrer">
-            Sell on Prigamart<span className="visually-hidden"> (opens in a new tab)</span>
+          <a
+            href={SELLER_APP_URL + '/signup'}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Sell on Prigamart
+            <span className="visually-hidden"> (opens in a new tab)</span>
           </a>
           <Link href="/my-order-history/">Track order</Link>
           <Link href="/help-center/">Help</Link>
@@ -72,7 +77,11 @@ export default function Header() {
             <MarketIcon name="heart" size={22} />
             <span className="pg-lbl">Wishlist</span>
           </Link>
-          <Link className="pg-action" href="/cart/" aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}>
+          <Link
+            className="pg-action"
+            href="/cart/"
+            aria-label={`Cart, ${count} ${count === 1 ? 'item' : 'items'}`}
+          >
             <span className="pg-cart-icon">
               <MarketIcon name="cart" size={24} />
               <span className="pg-badge">{count}</span>
@@ -85,7 +94,9 @@ export default function Header() {
         <Link className="pg-all" href="/home/categories/">
           ☰ All categories
         </Link>
-        <CategoryNavbar categories={list} />
+        <CategoryNavbar
+          categories={list.filter((category) => category.slug !== 'diwali')}
+        />
       </div>
     </header>
   );
