@@ -50,16 +50,30 @@ export function CheckoutShell({ at, items, side, children }) {
         <aside className="pg-ck-side">
           {side}
           <ul className="pg-ck-items" aria-label="Items in your order">
-            {items.map((item) => (
-              <li key={item.id ?? item.variant_id}>
-                <span>
-                  {itemName(item)}
-                  {itemVariant(item) && <small> · {itemVariant(item)}</small>}
-                  <small> × {item.quantity}</small>
-                </span>
-                <b>{money(Number(item.price) * Number(item.quantity))}</b>
-              </li>
-            ))}
+            {items.map((item) => {
+              const quantity = Number(item.quantity);
+              const price = Number(item.price) * quantity;
+              const mrp = Number(item.mrp) * quantity;
+              const discounted = Number.isFinite(mrp) && mrp > price;
+              return (
+                <li key={item.id ?? item.variant_id}>
+                  <span>
+                    {itemName(item)}
+                    {itemVariant(item) && <small> · {itemVariant(item)}</small>}
+                    <small> × {item.quantity}</small>
+                  </span>
+                  <span className="pg-ck-item-price">
+                    <b>{money(price)}</b>
+                    {discounted && (
+                      <>
+                        <s aria-label={`Original price ${money(mrp)}`}>{money(mrp)}</s>
+                        <span className="pg-green">Save {money(mrp - price)}</span>
+                      </>
+                    )}
+                  </span>
+                </li>
+              );
+            })}
           </ul>
           <Link className="pg-ck-edit" href="/cart/">
             Change items or quantities

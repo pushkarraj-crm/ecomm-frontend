@@ -2393,6 +2393,14 @@ section.pg-ck.container {
 .pg-ck-items small {
   color: var(--pg-muted);
 }
+.pg-ck-item-price {
+  display: grid;
+  justify-items: end;
+  flex-shrink: 0;
+}
+.pg-ck-item-price s {
+  color: var(--pg-muted);
+}
 .pg-ck-edit {
   font-size: 13px;
   color: var(--pg-blue);

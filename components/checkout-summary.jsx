@@ -35,7 +35,7 @@ export default function CheckoutSummary({
         </div>
         {discount > 0 && (
           <div className="pg-green">
-            <dt>Discount</dt>
+            <dt>Product discount</dt>
             <dd>−{money(discount)}</dd>
           </div>
         )}
