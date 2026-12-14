@@ -3220,3 +3220,37 @@ html[data-theme='dark'] .pg-acct-delete {
   display: block;
   font-weight: 400;
 }
+.pg-product-highlights {
+  margin-bottom: 1.5rem;
+}
+.pg-highlight-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: 0.75rem;
+  margin: 0.75rem 0;
+}
+.pg-highlight-grid > div {
+  background: #f2f6fc;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+}
+.pg-product-highlights dt {
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+.pg-product-highlights dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.pg-product-highlights summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 0.5rem 0;
+}
+.pg-highlight-details > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid #e4ebf5;
+}

@@ -3,6 +3,75 @@ import Link from 'next/link';
 import { returnText, heightText } from '@/lib/product-info.mjs';
 import { Field } from './ui';
 
+const productAttributes = [
+  ['Skin type', 'skin_type'],
+  ['Net quantity', 'net_quantity', 'multipack'],
+  ['Type', 'type', 'form'],
+  ['Flavour', 'flavour', 'flavor'],
+  ['Colour', 'color', 'primary_color'],
+  ['Fabric', 'fabric', 'pillow_fabric'],
+  ['Pattern', 'pattern', 'print_or_pattern_type'],
+  ['Brand', 'brand'],
+  ['Capacity', 'capacity'],
+  ['Concern', 'concern'],
+  ['Shelf life (best before)', 'shelf_life_best_before', 'shelf_life'],
+  ['Generic name', 'generic_name'],
+  ['Country of origin', 'country_of_origin'],
+  ['Fit / shape', 'fit_shape'],
+  ['Neck', 'neck'],
+  ['Sleeve length', 'sleeve_length'],
+  ['Pillow cover fabric', 'pillow_cover_fabric'],
+  ['Secondary colour', 'secondary_color'],
+  ['Product length', 'product_length'],
+  ['Product width', 'product_width'],
+];
+
+function AttributeList({ rows, className }) {
+  return (
+    <dl className={className}>
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function ProductHighlights({ product }) {
+  const data = product.catalog_details || {};
+  const rows = productAttributes.flatMap(([label, ...keys]) => {
+    const value = keys.map((key) => data[key]).find(
+      (item) => (typeof item === 'string' && item.trim()) || typeof item === 'number',
+    );
+    if (value == null) return [];
+    const unit = data.product_dimension_unit || data.dimension_unit;
+    const dimension = keys[0] === 'product_length' || keys[0] === 'product_width';
+    return [[label, dimension && unit && Number.isFinite(Number(value))
+      ? `${Number(value)} ${unit === 'in' ? 'inch' : unit}`
+      : value]];
+  });
+  const height = heightText(product);
+  if (height) rows.push(['Height', height]);
+  if (!rows.length) return null;
+  const highlights = rows.slice(0, 4);
+  const additional = rows.slice(4);
+
+  return (
+    <section className="pg-product-highlights" aria-label="Product highlights">
+      <h3>Product highlights</h3>
+      <AttributeList rows={highlights} className="pg-highlight-grid" />
+      {additional.length > 0 && (
+        <details>
+          <summary>Additional details</summary>
+          <AttributeList rows={additional} className="pg-highlight-details" />
+        </details>
+      )}
+    </section>
+  );
+}
+
 // Product-page tabs: details, specifications, reviews (+ form), returns.
 export function ProductTabs({ p, variant, tab, setTab, review, busy }) {
   const tabs = [
@@ -28,8 +97,10 @@ export function ProductTabs({ p, variant, tab, setTab, review, busy }) {
     <div className="pg-tabpanel" id="reviews">
       {tab === 'details' && (
         <>
-          <p className="market-product-description">{p.description}</p>
-          {heightText(p) && <p className="market-product-height"><strong>Height:</strong> {heightText(p)}</p>}
+          <ProductHighlights product={p} />
+          {p.description && (
+            <p className="market-product-description">{p.description}</p>
+          )}
           {p.size_guide && (
             <details className="market-size-guide" open>
               <summary>Size guide</summary>
