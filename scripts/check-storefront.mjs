@@ -70,7 +70,7 @@ try {
   const popupPromise = page.waitForEvent('popup');
   await page.locator('.market-seller-login').click();
   const popup = await popupPromise;
-  await popup.waitForURL('https://d2c-seller-dashboard.vercel.app/login**');
+  await popup.waitForURL('https://seller.prigamart.com/login**');
   await popup.close();
   assert.equal(new URL(page.url()).origin, new URL(base).origin);
   const wish = page.locator('.store-product-wish').first();
