@@ -4,6 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { itemsOf } from '@/lib/api.mjs';
 import {
   orderedCategories,
+  categoryIcon,
   categoryPath,
   matchesCategory,
   categoryUrl,
@@ -94,9 +95,9 @@ export default function CategoryDirectory() {
                       }
                     >
                       <span className="market-directory-art">
-                        {category.image ? (
+                        {categoryIcon(category.name) || category.image ? (
                           <img
-                            src={category.image}
+                            src={categoryIcon(category.name) || category.image}
                             alt=""
                             width="112"
                             height="112"

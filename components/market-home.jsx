@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { categoryUrl } from '@/lib/categories.mjs';
+import { categoryIcon, categoryUrl } from '@/lib/categories.mjs';
 import Link from 'next/link';
 import { itemsOf, request } from '@/lib/api.mjs';
 import { offerText } from '@/lib/offers.mjs';
@@ -206,7 +206,7 @@ export default function MarketHome() {
             trackClassName="storefront-category-track"
           >
             {topCategories.map((category, index) => {
-              const photo = known[category.id] || highlightPhotos[category.id];
+              const photo = categoryIcon(category.name) || known[category.id] || highlightPhotos[category.id];
               return (
                 <Link
                   className={`storefront-category pg-cat tone-${index % 4}`}
