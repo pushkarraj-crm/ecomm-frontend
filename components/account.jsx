@@ -123,6 +123,15 @@ export function Addresses() {
     </div>
   );
 }
+function orderPaymentLabel(order) {
+  if (order.payment_method === 'cod') {
+    return order.payment_status === 'paid' ? 'Cash on Delivery · Paid' : 'COD — Collect on delivery';
+  }
+  if (order.payment_status === 'paid') return 'Paid online';
+  if (order.payment_status === 'failed') return 'Online payment failed';
+  return 'Online payment pending';
+}
+
 function OrdersContent() {
   const [page, setPage] = useState(1);
   const resource = useResource(
@@ -145,14 +154,14 @@ function OrdersContent() {
               <div className="d-flex justify-content-between flex-wrap">
                 <h2 className="h5">Order {o.order_number || o.id}</h2>
                 <span className="rbt-badge">
-                  {o.payment_method === 'cod' && o.payment_status !== 'paid'
-                    ? 'COD — Collect on delivery'
-                    : o.order_status || o.payment_status || o.status || 'pending'}
+                  {o.order_status || o.status || 'pending'}
                 </span>
               </div>
               <p>
                 {o.created_at ? new Date(o.created_at).toLocaleDateString('en-IN') : ''}{' '}
                 · {money(o.total_amount)}
+                {' · '}
+                <strong>{orderPaymentLabel(o)}</strong>
               </p>
               {o.coupon_code && (
                 <p>
