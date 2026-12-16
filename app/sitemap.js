@@ -1,6 +1,6 @@
 import { API_BASE } from '@/lib/api.mjs';
 import { getPublicCategories } from '@/lib/category-server.mjs';
-import { categoryUrl } from '@/lib/categories.mjs';
+import { categoryUrl, storefrontCategories } from '@/lib/categories.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app';
@@ -30,7 +30,7 @@ export default async function sitemap() {
     '/', '/shop/', '/home/categories/', '/about/', '/help-center/', '/return-policy/', '/privacy-policy/', '/terms-policy/',
   ];
   try {
-    paths.push(...(await getPublicCategories()).map(categoryUrl));
+    paths.push(...storefrontCategories(await getPublicCategories()).map(categoryUrl));
   } catch (error) {
     console.error('sitemap: categories failed', error);
   }
