@@ -2,7 +2,6 @@
 import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { SELLER_APP_URL, itemsOf } from '@/lib/api.mjs';
-import { storefrontCategories } from '@/lib/categories.mjs';
 import { useResource, useStore } from './store-provider';
 import ThemeToggle from './theme-toggle';
 import MarketIcon from './market-icon';
@@ -36,7 +35,7 @@ export default function Header() {
   }, []);
   const { session, cartCount: count, codEnabled } = useStore();
   const categories = useResource('/products/categories/', { public: true });
-  const list = storefrontCategories(itemsOf(categories.data));
+  const list = itemsOf(categories.data);
   return (
     <header
       className="market-header pg-header"

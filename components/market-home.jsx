@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { categoryIcon, categoryUrl } from '@/lib/categories.mjs';
+import { categoryIcon, categoryUrl, homeCategoryShortcuts } from '@/lib/categories.mjs';
 import Link from 'next/link';
 import { itemsOf, request } from '@/lib/api.mjs';
 import { offerText } from '@/lib/offers.mjs';
@@ -100,6 +100,7 @@ export default function MarketHome() {
   const arrivals = now == null ? [] : recentProducts(catalog, now);
   const deals = catalog.filter(isDiscounted).slice(0, 8);
   const topCategories = orderedCategories(itemsOf(categories.data));
+  const homeCategories = [...topCategories, ...homeCategoryShortcuts(catalog)];
   const [featured, setFeatured] = useState([]);
   useEffect(() => {
     if (now == null || categories.loading || content.loading) return;
@@ -205,13 +206,13 @@ export default function MarketHome() {
             className="storefront-category-slider"
             trackClassName="storefront-category-track"
           >
-            {topCategories.map((category, index) => {
-              const photo = categoryIcon(category.name) || known[category.id] || highlightPhotos[category.id];
+            {homeCategories.map((category, index) => {
+              const photo = category.icon || categoryIcon(category.name) || known[category.id] || highlightPhotos[category.id];
               return (
                 <Link
                   className={`storefront-category pg-cat tone-${index % 4}`}
                   key={category.id}
-                  href={categoryUrl(category)}
+                  href={category.href || categoryUrl(category)}
                   title={category.name}
                 >
                   <span className="pg-cat-pic">

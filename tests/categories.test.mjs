@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   categoryPath,
+  categoryIcon,
+  homeCategoryShortcuts,
   orderedCategories,
   matchesCategory,
 } from '../lib/categories.mjs';
@@ -20,6 +22,20 @@ const roots = [
     ],
   },
 ];
+test('home shortcuts group seller IDs and omit unavailable categories', () => {
+  const shortcuts = homeCategoryShortcuts([
+    { category: 9622, category_name: 'Sexual Health Capsules' },
+    { category: 10, category_name: 'Baby Pillow' },
+    { category: 11, category_name: 'Baby Pillows' },
+    { category: 11, category_name: 'Baby Pillows' },
+  ]);
+  assert.deepEqual(shortcuts.map((c) => c.href), ['/shop/?category_ids=10,11']);
+});
+test('storefront includes seasonal backend categories with their icons', () => {
+  const diwali = { id: 7, name: 'Diwali', slug: 'diwali' };
+  assert.deepEqual(orderedCategories([roots[1], diwali]), [diwali, roots[1]]);
+  assert.equal(categoryIcon(diwali.name), '/category-icons/diwali.svg');
+});
 test('category browsing resolves complete breadcrumb paths and unknown IDs safely', () => {
   assert.deepEqual(
     categoryPath(roots, '4').map((c) => c.id),
