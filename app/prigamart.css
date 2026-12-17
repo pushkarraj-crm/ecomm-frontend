@@ -267,10 +267,8 @@ html[data-theme='dark'] .pg-logo {
   position: sticky;
   top: 0;
   z-index: 49;
-  display: flex;
-  align-items: stretch;
-  gap: 8px;
-  padding: 0 32px;
+  padding: 8px clamp(12px, 3vw, 40px) 4px;
+  color: var(--pg-text);
   background: var(--pg-surface);
   border-top: 1px solid var(--pg-line);
   border-bottom: 3px solid var(--pg-orange);
@@ -452,18 +450,12 @@ html .storefront-section:empty {
   }
 }
 @media (max-width: 767px) {
-  .pg-util,
-  .pg-r3 {
+  .pg-util {
     display: none;
   }
-  /* phones: the home page's category circles come first, right under the search bar */
   .pg-home {
     display: flex;
     flex-direction: column;
-  }
-  /* phones: categories, then the banners, then the offer strip, then the rest */
-  .pg-home > .pg-home-cats {
-    order: -3;
   }
   .pg-home > .pg-bn {
     order: -4;
@@ -471,9 +463,6 @@ html .storefront-section:empty {
   .pg-home > .pg-ticker {
     order: -1;
     margin-top: 12px;
-  }
-  .pg-home > .pg-home-cats {
-    margin-top: 14px;
   }
   .pg-header .market-theme-button > span:last-child {
     display: none;
@@ -2946,7 +2935,6 @@ html .storefront-category .pg-cat-pic svg { width: 48px; height: 48px; }
 html .storefront-category strong { display: block; max-width: 100%; font-size: 11px; font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html .storefront-category-slider .store-scroll-arrow { top: 26px; width: 32px; height: 32px; }
 /* compact home section: small heading, tight spacing (owner wanted it to take less room) */
-.pg-home-cats.storefront-section { margin-block: 12px; }
 .pg-home-cats .storefront-section-heading { margin-bottom: 6px; }
 .pg-home-cats .storefront-section-heading h2 { font-size: 16px; }
 .pg-home-cats .storefront-section-heading a { font-size: 12px; }

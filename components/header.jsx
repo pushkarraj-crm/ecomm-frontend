@@ -7,7 +7,11 @@ import ThemeToggle from './theme-toggle';
 import MarketIcon from './market-icon';
 import SearchSuggestions from './search-suggestions';
 import ProfileMenu from './profile-menu';
-import CategoryNavbar from './category-navbar';
+import { categoryIcon, categoryPhotos, homeCategoryShortcuts } from '@/lib/categories.mjs';
+import { navbarCategories, visibleMenuItems } from '@/lib/category-menu.mjs';
+import CategoryArt from './category-art';
+import HorizontalScroll from './horizontal-scroll';
+import { Loading, ErrorState } from './ui';
 export default function Header() {
   const header = useRef(null);
   function closeMenus() {
@@ -36,6 +40,18 @@ export default function Header() {
   const { session, cartCount: count, codEnabled } = useStore();
   const categories = useResource('/products/categories/', { public: true });
   const list = itemsOf(categories.data);
+  const products = useResource('/products/?page=1&page_size=24&sort=newest', { public: true });
+  const content = useResource('/products/store-content/', { public: true });
+  const catalog = itemsOf(products.data);
+  const topCategories = navbarCategories(list);
+  const menuItems = [...topCategories, ...visibleMenuItems(homeCategoryShortcuts(catalog))];
+  const known = categoryPhotos(topCategories, catalog);
+  const highlightPhotos = Object.fromEntries(
+    (content.data?.category_highlights || []).map((category) => [
+      category.id,
+      category.image || category.photos?.[0] || '',
+    ]),
+  );
   return (
     <>
       <header
@@ -92,14 +108,57 @@ export default function Header() {
           </div>
         </div>
       </header>
-      <div className="pg-header pg-r3">
-        <Link className="pg-all" href="/home/categories/">
-          ☰ All categories
-        </Link>
-        <CategoryNavbar
-          categories={list}
-        />
-      </div>
+      <nav
+        className="pg-r3 pg-home-cats"
+        aria-labelledby="home-categories-title"
+      >
+        <div className="storefront-section-heading">
+          <h2 id="home-categories-title">Shop by category</h2>
+          <Link href="/home/categories/">
+            View all <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+        {categories.loading ? (
+          <Loading text="Loading categories…" />
+        ) : categories.error ? (
+          <ErrorState error={categories.error} retry={categories.reload} />
+        ) : (
+          <HorizontalScroll
+            label="categories"
+            autoPlayInterval={2000}
+            className="storefront-category-slider"
+            trackClassName="storefront-category-track"
+          >
+            {menuItems.map((category, index) => {
+              const photo = category.icon || categoryIcon(category.name) || known[category.id] || highlightPhotos[category.id];
+              return (
+                <Link
+                  className={`storefront-category pg-cat tone-${index % 4}`}
+                  key={category.id}
+                  href={category.href}
+                  title={category.name}
+                >
+                  <span className="pg-cat-pic">
+                    {photo ? (
+                      <img
+                        src={photo}
+                        alt=""
+                        width="84"
+                        height="84"
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    ) : (
+                      <CategoryArt name={category.name} />
+                    )}
+                  </span>
+                  <strong>{category.name}</strong>
+                </Link>
+              );
+            })}
+          </HorizontalScroll>
+        )}
+      </nav>
     </>
   );
 }

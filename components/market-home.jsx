@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { categoryIcon, categoryUrl, homeCategoryShortcuts } from '@/lib/categories.mjs';
+import { categoryUrl } from '@/lib/categories.mjs';
 import Link from 'next/link';
 import { itemsOf, request } from '@/lib/api.mjs';
 import { offerText } from '@/lib/offers.mjs';
@@ -11,12 +11,11 @@ import {
   isDiscounted,
   recentProducts,
 } from '@/lib/home-rows.mjs';
-import { categoryPhotos, orderedCategories } from '@/lib/categories.mjs';
+import { orderedCategories } from '@/lib/categories.mjs';
 import { useResource, useStore } from './store-provider';
 import { ProductCard } from './catalog';
 import { Loading, ErrorState } from './ui';
 import MarketIcon from './market-icon';
-import CategoryArt from './category-art';
 import HorizontalScroll from './horizontal-scroll';
 import HeroSlider from './hero-slider';
 import OfferTicker from './offer-ticker';
@@ -100,7 +99,6 @@ export default function MarketHome() {
   const arrivals = now == null ? [] : recentProducts(catalog, now);
   const deals = catalog.filter(isDiscounted).slice(0, 8);
   const topCategories = orderedCategories(itemsOf(categories.data));
-  const homeCategories = [...topCategories, ...homeCategoryShortcuts(catalog)];
   const [featured, setFeatured] = useState([]);
   useEffect(() => {
     if (now == null || categories.loading || content.loading) return;
@@ -135,13 +133,6 @@ export default function MarketHome() {
       live = false;
     };
   }, [now, categories.loading, categories.data, content.loading, content.data]);
-  const known = categoryPhotos(topCategories, catalog);
-  const highlightPhotos = Object.fromEntries(
-    (content.data?.category_highlights || []).map((category) => [
-      category.id,
-      category.image || category.photos?.[0] || '',
-    ]),
-  );
   const offerTiles = [
     ...OFFERS.slice(0, 2),
     ...(coupons[0]
@@ -185,57 +176,6 @@ export default function MarketHome() {
     <div className="storefront-home pg-home" ref={root}>
       <h1 className="visually-hidden">Prigamart — online shopping</h1>
       <HeroSlider collage={heroProducts(catalog, Infinity)} content={content.data} />
-      <section
-        className="storefront-section storefront-container pg-reveal pg-home-cats"
-        aria-labelledby="home-categories-title"
-      >
-        <div className="storefront-section-heading">
-          <h2 id="home-categories-title">Shop by category</h2>
-          <Link href="/home/categories/">
-            View all <span aria-hidden="true">→</span>
-          </Link>
-        </div>
-        {categories.loading ? (
-          <Loading text="Loading categories…" />
-        ) : categories.error ? (
-          <ErrorState error={categories.error} retry={categories.reload} />
-        ) : (
-          <HorizontalScroll
-            label="categories"
-            autoPlayInterval={2000}
-            className="storefront-category-slider"
-            trackClassName="storefront-category-track"
-          >
-            {homeCategories.map((category, index) => {
-              const photo = category.icon || categoryIcon(category.name) || known[category.id] || highlightPhotos[category.id];
-              return (
-                <Link
-                  className={`storefront-category pg-cat tone-${index % 4}`}
-                  key={category.id}
-                  href={category.href || categoryUrl(category)}
-                  title={category.name}
-                >
-                  <span className="pg-cat-pic">
-                    {photo ? (
-                      <img
-                        src={photo}
-                        alt=""
-                        width="84"
-                        height="84"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <CategoryArt name={category.name} />
-                    )}
-                  </span>
-                  <strong>{category.name}</strong>
-                </Link>
-              );
-            })}
-          </HorizontalScroll>
-        )}
-      </section>
       <OfferTicker />
       {(products.loading || products.error) && (
         <section className="storefront-section storefront-container">
