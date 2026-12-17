@@ -131,20 +131,15 @@ try {
   assert.ok(panel.y + panel.height <= 1000);
   await page.mouse.move(5, 990);
   await page.locator('#market-category-panel').waitFor({ state: 'hidden' });
-  await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-  assert.equal(await page.locator('html').getAttribute('data-theme'), 'dark');
-  await page.waitForTimeout(800);
-  assert.equal(
-    await page
-      .locator('.store-product-body h3 a')
-      .first()
-      .evaluate((e) => getComputedStyle(e).color),
-    'rgb(242, 237, 245)',
-  );
-  await page.screenshot({ path: `${output}/home-dark.png`, fullPage: true });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.evaluate(() => localStorage.setItem('marketplace-theme', 'dark'));
+  await page.reload();
+  await page.locator('header').waitFor();
+  assert.equal(await page.locator('html').getAttribute('data-theme'), 'light');
+  assert.equal(await page.locator('.market-theme-button').count(), 0);
   assert.deepEqual(errors, [], 'No client runtime errors');
   console.log(
-    'PASS: live catalog, unique products, category sliding, navigation arrows, viewport fit at 5 sizes, wishlist, new-tab seller login and dark theme.',
+    'PASS: live catalog, unique products, category sliding, navigation arrows, viewport fit at 5 sizes, wishlist, new-tab seller login and light-only theme.',
   );
 } finally {
   await browser.close();

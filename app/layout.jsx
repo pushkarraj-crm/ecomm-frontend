@@ -32,14 +32,8 @@ export default async function RootLayout({ children }) {
   return (
     // Browser extensions can add attributes such as data-qb-installed before hydration.
     // Limit suppression to the root element; descendant mismatch warnings stay enabled.
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-theme="light" style={{ colorScheme: 'only light' }} suppressHydrationWarning>
       <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html:
-              "try{document.documentElement.dataset.theme=localStorage.getItem('marketplace-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}",
-          }}
-        />
         <link rel="stylesheet" href="/template.css" />
         <link rel="stylesheet" href="/icons.css" />
       </head>

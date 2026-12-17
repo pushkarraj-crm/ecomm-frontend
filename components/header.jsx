@@ -3,7 +3,6 @@ import Link from 'next/link';
 import { useEffect, useRef } from 'react';
 import { SELLER_APP_URL, itemsOf } from '@/lib/api.mjs';
 import { useResource, useStore } from './store-provider';
-import ThemeToggle from './theme-toggle';
 import MarketIcon from './market-icon';
 import SearchSuggestions from './search-suggestions';
 import ProfileMenu from './profile-menu';
@@ -100,7 +99,6 @@ export default function Header() {
           </Link>
           <SearchSuggestions categories={list} />
           <div className="pg-actions">
-            <ThemeToggle />
             <ProfileMenu key={session?.email || 'guest'} />
             <Link className="pg-action" href="/wishlist/" aria-label="Wishlist">
               <MarketIcon name="heart" size={22} />
