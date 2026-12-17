@@ -123,7 +123,10 @@ body {
 }
 
 /* header */
+html { scroll-padding-top: var(--pg-header-height, 0px); }
 .pg-header {
+  position: sticky;
+  top: 0;
   background: var(--pg-surface);
   color: var(--pg-text);
   border-bottom: 0;
@@ -264,9 +267,6 @@ html[data-theme='dark'] .pg-logo {
   text-align: center;
 }
 .pg-r3 {
-  position: sticky;
-  top: 0;
-  z-index: 49;
   padding: 8px clamp(12px, 3vw, 40px) 4px;
   color: var(--pg-text);
   background: var(--pg-surface);
@@ -943,8 +943,8 @@ html .pg-listing .pg-feed-grid {
 }
 .pg-filters {
   position: sticky;
-  top: 12px;
-  max-height: calc(100vh - 24px);
+  top: calc(var(--pg-header-height, 0px) + 12px);
+  max-height: calc(100vh - var(--pg-header-height, 0px) - 24px);
   overflow: auto;
   border: 1px solid var(--pg-line);
   border-radius: 20px;
@@ -1347,7 +1347,7 @@ html .pg-listing .pg-feed-grid {
   .pg-mbar {
     display: flex;
     position: sticky;
-    top: 0;
+    top: var(--pg-header-height, 0px);
     z-index: 15;
     background: var(--pg-surface);
     border-bottom: 1px solid var(--pg-line);
@@ -1471,7 +1471,7 @@ html[data-theme='dark'] .pg-filters-body .market-category-filter-row > input[typ
 }
 .pg-pdp-left {
   position: sticky;
-  top: 12px;
+  top: calc(var(--pg-header-height, 0px) + 12px);
   display: grid;
   gap: 12px;
   min-width: 0;
@@ -2087,7 +2087,7 @@ section.pg-ck.container {
 }
 .pg-ck-side {
   position: sticky;
-  top: 12px;
+  top: calc(var(--pg-header-height, 0px) + 12px);
   display: grid;
   gap: 14px;
 }

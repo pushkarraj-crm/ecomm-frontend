@@ -14,6 +14,18 @@ import HorizontalScroll from './horizontal-scroll';
 import { Loading, ErrorState } from './ui';
 export default function Header() {
   const header = useRef(null);
+  useEffect(() => {
+    const root = document.documentElement;
+    const observer = new ResizeObserver(([entry]) => {
+      root.style.setProperty('--pg-header-height', entry.target.offsetHeight + 'px');
+    });
+    observer.observe(header.current);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty('--pg-header-height');
+    };
+  }, []);
+
   function closeMenus() {
     header.current?.querySelectorAll('details[open]').forEach((menu) => {
       menu.open = false;
@@ -54,6 +66,27 @@ export default function Header() {
   );
   return (
     <>
+      <div className="pg-util">
+        <div>
+          <span>🚚 Free delivery</span>
+          {codEnabled && <span>💵 Cash on Delivery</span>}
+        </div>
+        <nav aria-label="Quick links">
+          <a href={SELLER_APP_URL + '/login'} target="_blank" rel="noopener noreferrer">
+            Seller login<span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+          <a
+            href={SELLER_APP_URL + '/signup'}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Sell on Prigamart
+            <span className="visually-hidden"> (opens in a new tab)</span>
+          </a>
+          <Link href="/my-order-history/">Track order</Link>
+          <Link href="/help-center/">Help</Link>
+        </nav>
+      </div>
       <header
         className="market-header pg-header"
         ref={header}
@@ -61,27 +94,6 @@ export default function Header() {
           if (e.target.closest('a')) closeMenus();
         }}
       >
-        <div className="pg-util">
-          <div>
-            <span>🚚 Free delivery</span>
-            {codEnabled && <span>💵 Cash on Delivery</span>}
-          </div>
-          <nav aria-label="Quick links">
-            <a href={SELLER_APP_URL + '/login'} target="_blank" rel="noopener noreferrer">
-              Seller login<span className="visually-hidden"> (opens in a new tab)</span>
-            </a>
-            <a
-              href={SELLER_APP_URL + '/signup'}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Sell on Prigamart
-              <span className="visually-hidden"> (opens in a new tab)</span>
-            </a>
-            <Link href="/my-order-history/">Track order</Link>
-            <Link href="/help-center/">Help</Link>
-          </nav>
-        </div>
         <div className="pg-main">
           <Link href="/" className="pg-logo" aria-label="Prigamart home">
             <img src="/brand/logo.png" alt="Prigamart" width="192" height="40" />
@@ -107,52 +119,52 @@ export default function Header() {
             </Link>
           </div>
         </div>
+        <nav
+          className="pg-r3 pg-home-cats"
+          aria-label="Shop by category"
+        >
+          {categories.loading ? (
+            <Loading text="Loading categories…" />
+          ) : categories.error ? (
+            <ErrorState error={categories.error} retry={categories.reload} />
+          ) : (
+            <HorizontalScroll
+              label="categories"
+              autoPlayInterval={2000}
+              className="storefront-category-slider"
+              trackClassName="storefront-category-track"
+            >
+              {menuItems.map((category, index) => {
+                const photo = category.icon || categoryIcon(category.name) || known[category.id] || highlightPhotos[category.id];
+                return (
+                  <Link
+                    className={`storefront-category pg-cat tone-${index % 4}`}
+                    key={category.id}
+                    href={category.href}
+                    title={category.name}
+                  >
+                    <span className="pg-cat-pic">
+                      {photo ? (
+                        <img
+                          src={photo}
+                          alt=""
+                          width="84"
+                          height="84"
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      ) : (
+                        <CategoryArt name={category.name} />
+                      )}
+                    </span>
+                    <strong>{category.name}</strong>
+                  </Link>
+                );
+              })}
+            </HorizontalScroll>
+          )}
+        </nav>
       </header>
-      <nav
-        className="pg-r3 pg-home-cats"
-        aria-label="Shop by category"
-      >
-        {categories.loading ? (
-          <Loading text="Loading categories…" />
-        ) : categories.error ? (
-          <ErrorState error={categories.error} retry={categories.reload} />
-        ) : (
-          <HorizontalScroll
-            label="categories"
-            autoPlayInterval={2000}
-            className="storefront-category-slider"
-            trackClassName="storefront-category-track"
-          >
-            {menuItems.map((category, index) => {
-              const photo = category.icon || categoryIcon(category.name) || known[category.id] || highlightPhotos[category.id];
-              return (
-                <Link
-                  className={`storefront-category pg-cat tone-${index % 4}`}
-                  key={category.id}
-                  href={category.href}
-                  title={category.name}
-                >
-                  <span className="pg-cat-pic">
-                    {photo ? (
-                      <img
-                        src={photo}
-                        alt=""
-                        width="84"
-                        height="84"
-                        loading="lazy"
-                        decoding="async"
-                      />
-                    ) : (
-                      <CategoryArt name={category.name} />
-                    )}
-                  </span>
-                  <strong>{category.name}</strong>
-                </Link>
-              );
-            })}
-          </HorizontalScroll>
-        )}
-      </nav>
     </>
   );
 }
