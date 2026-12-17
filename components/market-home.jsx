@@ -93,6 +93,27 @@ export default function MarketHome() {
     public: true,
   });
   const catalog = itemsOf(products.data);
+  const popularSection = useRef(null);
+  const [showPopular, setShowPopular] = useState(false);
+  const initialLoading = categories.loading || content.loading || products.loading;
+  useEffect(() => {
+    if (initialLoading || showPopular || !popularSection.current) return;
+    if (typeof IntersectionObserver === 'undefined') {
+      setShowPopular(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          observer.disconnect();
+          setShowPopular(true);
+        }
+      },
+      { rootMargin: '400px' },
+    );
+    observer.observe(popularSection.current);
+    return () => observer.disconnect();
+  }, [initialLoading, showPopular]);
   // "now" only after mount, so server and first client render agree
   const [now, setNow] = useState(null);
   useEffect(() => setNow(Date.now()), []);
@@ -255,8 +276,12 @@ export default function MarketHome() {
           ))}
         </div>
       </section>
-      <section className="storefront-section storefront-container">
-        <ProductFeed title="Popular products" params="sort=popular" />
+      <section className="storefront-section storefront-container" ref={popularSection}>
+        {showPopular ? (
+          <ProductFeed title="Popular products" params="sort=popular" />
+        ) : (
+          <h2>Popular products</h2>
+        )}
       </section>
       <section
         className="storefront-services storefront-container"
