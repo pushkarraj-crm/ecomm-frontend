@@ -2,6 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { categoryMenuColumns, fitCount, navbarCategories } from '../lib/category-menu.mjs';
 
+test('hide Sexual Health Capsules only in navigation at every level', () => {
+  const hidden = { id: 9622, name: 'Sexual Health Capsules' };
+  const group = { id: 1, name: 'Health', children: [hidden] };
+  const nav = navbarCategories([hidden, group]);
+  assert.equal(nav.length, 1);
+  assert.deepEqual(nav[0].children, []);
+  assert.deepEqual(group.children, [hidden]);
+});
+
 test('mega menu shows only the columns that fit, one per sub-category, no pages', () => {
   const groups = Array.from({ length: 21 }, (_, group) => ({
     id: group + 1,

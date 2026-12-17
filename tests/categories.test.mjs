@@ -29,7 +29,10 @@ test('home shortcuts group seller IDs and omit unavailable categories', () => {
     { category: 11, category_name: 'Baby Pillows' },
     { category: 11, category_name: 'Baby Pillows' },
   ]);
-  assert.deepEqual(shortcuts.map((c) => c.href), ['/shop/?category_ids=10,11']);
+  assert.deepEqual(shortcuts.map((c) => c.href), [
+    '/shop/?category_ids=10,11',
+    '/shop/?category_ids=9622',
+  ]);
 });
 test('storefront includes seasonal backend categories with their icons', () => {
   const diwali = { id: 7, name: 'Diwali', slug: 'diwali' };
