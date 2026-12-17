@@ -264,6 +264,9 @@ html[data-theme='dark'] .pg-logo {
   text-align: center;
 }
 .pg-r3 {
+  position: sticky;
+  top: 0;
+  z-index: 49;
   display: flex;
   align-items: stretch;
   gap: 8px;
