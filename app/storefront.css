@@ -230,7 +230,7 @@ html[data-theme='dark'] {
 }
 .store-product-media {
   position: relative;
-  padding: 12px;
+  padding: 0;
   background: #fff;
   border-bottom: 1px solid var(--store-border);
 }
@@ -245,7 +245,7 @@ html[data-theme='dark'] {
   height: 100%;
   max-height: 100%;
   aspect-ratio: 1;
-  object-fit: contain;
+  object-fit: cover;
 }
 .store-product-wish {
   position: absolute;
@@ -614,9 +614,6 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
   .storefront-product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
-  }
-  .store-product-media {
-    padding: 8px;
   }
   .store-product-body {
     padding: 12px;

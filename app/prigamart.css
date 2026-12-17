@@ -833,9 +833,6 @@ html .pg-listing .pg-feed-grid {
   }
 }
 @media (max-width: 640px) {
-  .store-product-media {
-    padding: 8px;
-  }
   .store-product-body {
     padding: 10px;
   }
