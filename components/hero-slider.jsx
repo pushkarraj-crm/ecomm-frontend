@@ -4,8 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { homepageSlides } from '@/lib/home-banner.mjs';
 import { HERO_COLLAGE_ROTATE_MS, collagePage } from '@/lib/home-rows.mjs';
 import { useResource } from './store-provider';
-import { API_BASE, lowestPrice, money } from '@/lib/api.mjs';
-import { productUrl } from '@/lib/product-url.mjs';
+import { API_BASE } from '@/lib/api.mjs';
 
 // Fire-and-forget counter for seller ads; the server ignores ads that are not live.
 function adBeacon(id, event) {
@@ -19,7 +18,13 @@ function adBeacon(id, event) {
 const TONES = ['navy', 'sun', 'sky', 'teal'];
 const DELAY = 5000;
 
-// Flipkart-style row of wide banner cards: ~2 visible on desktop, one (plus a peek) on phone.
+const pillowSlides = [
+  { id: 'sliding-blue', pillow: 'Blue Baby Sliding Pillow' },
+  { id: 'mustard-yellow', pillow: 'Yellow Baby Mustard Pillow' },
+  { id: 'sliding-pink', pillow: 'Pink Baby Sliding Pillow' },
+  { id: 'pillow-navy', pillow: 'Navy Blue Baby Pillow' },
+];
+
 // `collage`: real product photos for the default "New arrivals" card, 3 at a time,
 // rotating every HERO_COLLAGE_ROTATE_MS.
 export default function HeroSlider({ collage = [], content: providedContent }) {
@@ -30,8 +35,7 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
   const slides = homepageSlides(
     providedContent === undefined ? content.data : providedContent,
   );
-  slides.unshift({ id: 'christmas-sale', christmas: true });
-  const featured = collage.find(({ product }) => product.id === 7);
+  slides.unshift(...pillowSlides);
   const track = useRef(null);
   const [index, setIndex] = useState(0);
   const [hold, setHold] = useState(false);
@@ -127,24 +131,21 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
       <div className="pg-bn-track" ref={track}>
         {slides.map((slide, i) => {
           const label = `${i + 1} of ${slides.length}`;
-          if (slide.christmas)
+          if (slide.pillow)
             return (
               <Link
                 key={slide.id}
-                href={featured ? productUrl(featured.product) : '/shop/'}
-                className="pg-bn-card pg-christmas"
+                href="/shop/?category_ids=10472,12228"
+                className="pg-bn-card pg-pillow-banner"
+                aria-label={label + ', shop ' + slide.pillow}
               >
-                {featured && <img src={featured.image} alt="" width="150" height="194" />}
-                <div className="pg-christmas-copy">
-                  <strong>Christmas <i>Sale</i></strong>
-                  {featured && (
-                    <>
-                      <b>White Cotton Maxi Skirt</b>
-                      <small>From {money(lowestPrice(featured.product))}</small>
-                    </>
-                  )}
-                  <span>Shop now →</span>
-                </div>
+                <img
+                  src={'/banners/' + slide.id + '.png'}
+                  alt={slide.pillow}
+                  width="2352"
+                  height="448"
+                  loading={i === 0 ? 'eager' : 'lazy'}
+                />
               </Link>
             );
           if (slide.sponsored)
