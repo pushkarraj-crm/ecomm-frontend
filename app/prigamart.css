@@ -2835,7 +2835,8 @@ section.pg-ck.container {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 100%;
-  grid-template-rows: 200px;
+  /* Match the 2352 × 448 artwork on smaller screens. */
+  grid-template-rows: min(200px, calc(100vw * 4 / 21));
   gap: 16px;
   overflow-x: auto;
   scroll-snap-type: x mandatory;
@@ -2884,7 +2885,7 @@ section.pg-ck.container {
 .pg-bn-dots button[aria-current='true']::before { left: 0; width: 22px; background: var(--pg-blue); opacity: 1; }
 @media (max-width: 900px) {
   .pg-bn-track { gap: 10px; }
-  .pg-bn-card { border-radius: 14px; min-height: 170px; }
+  .pg-bn-card { border-radius: 14px; }
   .pg-bn-copy { gap: 4px; padding: 14px 0 14px 16px; }
   .pg-bn-copy > span { display: none; }
   .pg-bn-copy em { padding: 6px 12px; font-size: 12px; }
