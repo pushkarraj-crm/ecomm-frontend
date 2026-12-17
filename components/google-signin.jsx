@@ -29,6 +29,7 @@ export default function GoogleSignIn({ role, request, onSuccess }) {
   const [configured, setConfigured] = useState(null),
     [error, setError] = useState(''),
     [working, setWorking] = useState(false),
+    [signup, setSignup] = useState(null),
     [revision, setRevision] = useState(0);
   useEffect(() => {
     let live = true;
@@ -61,9 +62,15 @@ export default function GoogleSignIn({ role, request, onSuccess }) {
                 body: {
                   credential: result.credential,
                   challenge_id: challenge.challenge_id,
+                  customer_signup: role === 'customer',
                 },
               });
-              if (live) await success.current(response);
+              if (!live) return;
+              if (role === 'customer' && response.onboarding_required) {
+                setSignup(response);
+              } else {
+                await success.current(response);
+              }
             } catch (failure) {
               if (live) setError(failure.message);
             } finally {
@@ -87,6 +94,49 @@ export default function GoogleSignIn({ role, request, onSuccess }) {
       live = false;
     };
   }, [role, request, revision]);
+  async function completeSignup(event) {
+    event.preventDefault();
+    if (working) return;
+    const { name, mobile_number } = Object.fromEntries(new FormData(event.currentTarget));
+    setWorking(true);
+    setError('');
+    try {
+      const response = await request('/auth/google/customer/complete/', {
+        method: 'POST',
+        public: true,
+        body: { ticket: signup.ticket, name, mobile_number },
+      });
+      await success.current(response);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setWorking(false);
+    }
+  }
+
+  if (signup) {
+    return (
+      <form className="google-signin-block" onSubmit={completeSignup}>
+        <h2 className="h5">Complete your Google signup</h2>
+        <p>{signup.email}</p>
+        <label htmlFor="google-signup-name">Full name</label>
+        <input id="google-signup-name" name="name" autoComplete="name" defaultValue={signup.name} maxLength={255} required />
+        <label htmlFor="google-signup-mobile">Mobile number</label>
+        <input id="google-signup-mobile" name="mobile_number" type="tel" autoComplete="tel" pattern="[+]?\d{10,14}" required />
+        {error && <p role="alert">{error}</p>}
+        <button type="submit" className="rbt-btn" disabled={working}>
+          {working ? 'Creating account…' : 'Create account'}
+        </button>
+        <button type="button" disabled={working} onClick={() => {
+          setSignup(null);
+          setRevision((value) => value + 1);
+        }}>
+          Use another Google account
+        </button>
+      </form>
+    );
+  }
+
   return (
     <div className="google-signin-block" style={{ margin: '20px 0' }}>
       <div
