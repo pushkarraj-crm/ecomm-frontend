@@ -12,6 +12,8 @@ export default function Auth({ mode = 'login' }) {
     [prefill, setPrefill] = useState('');
   const query = useSearchParams(),
     router = useRouter();
+  const next = safeNext(query.get('next'));
+  const afterSignIn = /^\/account\/?(?:\?|$)/.test(next) ? '/' : next;
   const reset = mode === 'reset',
     register = mode === 'register',
     tokenReset = reset && query.has('uid') && query.has('token');
@@ -75,7 +77,7 @@ export default function Auth({ mode = 'login' }) {
         throw e;
       }
       saveSession(session, data.email);
-      router.replace(safeNext(query.get('next'), '/'));
+      router.replace(afterSignIn);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -109,7 +111,7 @@ export default function Auth({ mode = 'login' }) {
                   return;
                 }
                 saveSession(data, data.email);
-                router.replace(safeNext(query.get('next'), '/'));
+                router.replace(afterSignIn);
               }}
             />
           )}
