@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { homepageSlides } from '@/lib/home-banner.mjs';
 import { HERO_COLLAGE_ROTATE_MS, collagePage } from '@/lib/home-rows.mjs';
 import { useResource } from './store-provider';
-import { API_BASE } from '@/lib/api.mjs';
+import { API_BASE, lowestPrice, money } from '@/lib/api.mjs';
+import { productUrl } from '@/lib/product-url.mjs';
 
 // Fire-and-forget counter for seller ads; the server ignores ads that are not live.
 function adBeacon(id, event) {
@@ -29,6 +30,8 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
   const slides = homepageSlides(
     providedContent === undefined ? content.data : providedContent,
   );
+  slides.unshift({ id: 'christmas-sale', christmas: true });
+  const featured = collage.find(({ product }) => product.id === 7);
   const track = useRef(null);
   const [index, setIndex] = useState(0);
   const [hold, setHold] = useState(false);
@@ -109,8 +112,6 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
     };
   }, [slides.length]);
 
-  if (!slides.length) return null;
-
   return (
     <section
       className="pg-bn storefront-container"
@@ -126,6 +127,26 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
       <div className="pg-bn-track" ref={track}>
         {slides.map((slide, i) => {
           const label = `${i + 1} of ${slides.length}`;
+          if (slide.christmas)
+            return (
+              <Link
+                key={slide.id}
+                href={featured ? productUrl(featured.product) : '/shop/'}
+                className="pg-bn-card pg-christmas"
+              >
+                {featured && <img src={featured.image} alt="" width="150" height="194" />}
+                <div className="pg-christmas-copy">
+                  <strong>Christmas <i>Sale</i></strong>
+                  {featured && (
+                    <>
+                      <b>White Cotton Maxi Skirt</b>
+                      <small>From {money(lowestPrice(featured.product))}</small>
+                    </>
+                  )}
+                  <span>Shop now →</span>
+                </div>
+              </Link>
+            );
           if (slide.sponsored)
             return (
               <div
