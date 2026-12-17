@@ -112,11 +112,6 @@ export default function Header() {
         className="pg-r3 pg-home-cats"
         aria-label="Shop by category"
       >
-        <div className="storefront-section-heading">
-          <Link href="/home/categories/">
-            View all <span aria-hidden="true">→</span>
-          </Link>
-        </div>
         {categories.loading ? (
           <Loading text="Loading categories…" />
         ) : categories.error ? (
