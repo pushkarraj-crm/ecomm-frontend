@@ -47,6 +47,10 @@ export function ProductCard({ product }) {
     ) || (product.variants || []).find((v) => Number(v.price) === Number(price));
   const original = Number(pricedVariant?.original_price);
   const off = discountPercent(price, original);
+  const reviews = Number(product.review_count) || 0;
+  const rating = reviews > 0 && product.average_rating != null
+    ? Number(product.average_rating).toLocaleString('en-IN', { maximumFractionDigits: 1 })
+    : 'New';
   const card = useRef(null);
   useEffect(() => observeView(card.current, product.id), [product.id]);
   return (
@@ -67,6 +71,15 @@ export function ProductCard({ product }) {
           )}
         </Link>
         {off > 0 && <span className="store-product-off">−{off}%</span>}
+        <span
+          className="store-product-rating"
+          role="img"
+          aria-label={reviews ? `${rating} out of 5, ${reviews} reviews` : 'No reviews yet'}
+        >
+          {rating}
+          <span aria-hidden="true">★</span>
+          <span>({reviews.toLocaleString('en-IN')})</span>
+        </span>
         <button
           type="button"
           className="store-product-wish"
@@ -92,12 +105,6 @@ export function ProductCard({ product }) {
         {Number(product.prepaid_discount) > 0 && (
           <span className="store-product-prepaid">
             Extra {money(product.prepaid_discount)} off on online payment
-          </span>
-        )}
-        {Number(product.review_count) > 0 && product.average_rating != null && (
-          <span className="store-product-rating">
-            {Number(product.average_rating).toFixed(1)} ★{' '}
-            <span>({product.review_count})</span>
           </span>
         )}
         {choice.kind === 'away' ? (

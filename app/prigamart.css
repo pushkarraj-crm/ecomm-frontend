@@ -630,15 +630,27 @@ html .storefront-section:empty {
   font-size: 12px;
 }
 .store-product-rating {
-  font-size: 11px;
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  font-size: 13px;
+  line-height: 18px;
   font-weight: 700;
-  color: var(--pg-on-accent);
-  background: var(--pg-green);
+  color: #242424;
+  background: rgb(255 255 255 / 95%);
   border-radius: 6px;
-  padding: 2px 7px;
+  padding: 3px 6px;
+  box-shadow: 0 1px 4px #0002;
 }
-.store-product-rating span {
-  opacity: 0.85;
+.store-product-rating [aria-hidden] {
+  color: #008557;
+}
+.store-product-rating span:last-child {
+  color: #626975;
   font-weight: 500;
 }
 /* equal-height cards: body fills, buy row sits at the bottom */
@@ -652,9 +664,6 @@ html .storefront-section:empty {
 .store-product-body {
   align-items: stretch;
   min-width: 0;
-}
-.store-product-body > .store-product-rating {
-  align-self: flex-start;
 }
 .store-product-price {
   flex-wrap: nowrap;
