@@ -110,10 +110,9 @@ export default function Header() {
       </header>
       <nav
         className="pg-r3 pg-home-cats"
-        aria-labelledby="home-categories-title"
+        aria-label="Shop by category"
       >
         <div className="storefront-section-heading">
-          <h2 id="home-categories-title">Shop by category</h2>
           <Link href="/home/categories/">
             View all <span aria-hidden="true">→</span>
           </Link>
