@@ -118,11 +118,9 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
 
   return (
     <section
-      className="pg-bn storefront-container"
+      className="pg-bn"
       aria-label="Featured offers"
       aria-roledescription="carousel"
-      onPointerEnter={(e) => e.pointerType === 'mouse' && setHold(true)}
-      onPointerLeave={() => setHold(false)}
       onFocusCapture={(e) => e.target.matches(':focus-visible') && setHold(true)}
       onBlurCapture={(e) =>
         !e.currentTarget.contains(e.relatedTarget) && setHold(false)
@@ -225,35 +223,17 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
         })}
       </div>
       {slides.length > 1 && (
-        <>
-          <button
-            type="button"
-            className="pg-bn-arrow prev"
-            aria-label="Previous banner"
-            onClick={() => scrollToCard(index - 1)}
-          >
-            ‹
-          </button>
-          <button
-            type="button"
-            className="pg-bn-arrow next"
-            aria-label="Next banner"
-            onClick={() => scrollToCard(index + 1)}
-          >
-            ›
-          </button>
-          <div className="pg-bn-dots">
-            {slides.map((item, i) => (
-              <button
-                key={item.id ?? i}
-                type="button"
-                aria-label={`Show banner ${i + 1}`}
-                aria-current={index === i ? 'true' : undefined}
-                onClick={() => scrollToCard(i)}
-              />
-            ))}
-          </div>
-        </>
+        <div className="pg-bn-dots">
+          {slides.map((item, i) => (
+            <button
+              key={item.id ?? i}
+              type="button"
+              aria-label={`Show banner ${i + 1}`}
+              aria-current={index === i ? 'true' : undefined}
+              onClick={() => scrollToCard(i)}
+            />
+          ))}
+        </div>
       )}
     </section>
   );

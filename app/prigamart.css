@@ -462,7 +462,6 @@ html .storefront-section:empty {
   }
   .pg-home > .pg-ticker {
     order: -1;
-    margin-top: 12px;
   }
   .pg-header .market-theme-button > span:last-child {
     display: none;
@@ -2830,7 +2829,8 @@ section.pg-ck.container {
 
 /* ===== Home ===== */
 /* Flipkart-style banner row: wide rounded cards, ~2 in view on desktop, 1 + peek on phone */
-.pg-bn { position: relative; margin-top: 18px; }
+.storefront-home.pg-home { padding-top: 3px; }
+.pg-bn { position: relative; width: 100%; margin: 0 0 3px; }
 .pg-bn-track {
   display: grid;
   grid-auto-flow: column;
@@ -2843,12 +2843,12 @@ section.pg-ck.container {
   overscroll-behavior-x: contain;
 }
 .pg-bn-track::-webkit-scrollbar { display: none; }
-.pg-bn .pg-pillow-banner { display: block; background: #fff; }
+.pg-bn .pg-pillow-banner { display: block; border-radius: 0; background: #fff; }
 .pg-pillow-banner img {
   display: block;
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: fill;
 }
 .pg-bn-card { position: relative; scroll-snap-align: start; height: 100%; min-width: 0; border-radius: 18px; overflow: hidden; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; text-decoration: none; color: #fff; box-shadow: 0 6px 18px #0b1d4a1f; }
 .pg-bn-card:focus-visible { outline: 3px solid var(--pg-blue); outline-offset: 2px; }
@@ -2878,11 +2878,7 @@ section.pg-ck.container {
 .pg-bn-ad img { object-fit: cover; }
 .pg-bn-ad a:focus-visible { outline: 3px solid var(--pg-blue); outline-offset: -3px; }
 .pg-bn-adtag { position: absolute; right: 12px; bottom: 12px; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #fff; background: #0009; pointer-events: none; }
-.pg-bn-arrow { position: absolute; top: calc(50% - 30px); z-index: 2; width: 40px; height: 40px; border: 0; border-radius: 50%; font-size: 24px; line-height: 1; color: var(--pg-text); background: var(--pg-surface); box-shadow: 0 4px 12px #0003; cursor: pointer; }
-.pg-bn-arrow:hover, .pg-bn-arrow:focus-visible { background: var(--pg-blue-soft); color: var(--pg-blue); }
-.pg-bn-arrow.prev { left: -6px; }
-.pg-bn-arrow.next { right: -6px; }
-.pg-bn-dots { display: flex; justify-content: center; gap: 2px; margin-top: 8px; }
+.pg-bn-dots { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
 .pg-bn-dots button { width: 22px; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
 .pg-bn-dots button::before { content: ''; position: absolute; top: 6px; left: 7px; width: 7px; height: 7px; border-radius: 9px; background: var(--pg-muted); opacity: 0.45; transition: width 0.3s, left 0.3s; }
 .pg-bn-dots button[aria-current='true']::before { left: 0; width: 22px; background: var(--pg-blue); opacity: 1; }
@@ -2892,7 +2888,6 @@ section.pg-ck.container {
   .pg-bn-copy { gap: 4px; padding: 14px 0 14px 16px; }
   .pg-bn-copy > span { display: none; }
   .pg-bn-copy em { padding: 6px 12px; font-size: 12px; }
-  .pg-bn-arrow { display: none; }
 }
 
 /* compact category circles: photo (or illustration) + one-line name */
