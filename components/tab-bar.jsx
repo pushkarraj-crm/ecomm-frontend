@@ -5,7 +5,7 @@ import { useStore } from './store-provider';
 import MarketIcon from './market-icon';
 const tabs = [
   ['/', 'Home', 'home'],
-  ['/home/categories/', 'Categories', 'layers'],
+  ['/home/categories/', 'Categories', 'grid'],
   ['/wishlist/', 'Wishlist', 'heart'],
   ['/account/', 'Account', 'user'],
   ['/cart/', 'Cart', 'cart'],
@@ -21,7 +21,7 @@ export default function TabBar() {
         const on =
           href === '/'
             ? pathname === '/'
-            : pathname.startsWith(href.replace(/\/$/, ''));
+            : pathname === href.slice(0, -1) || pathname.startsWith(href);
         return (
           <Link
             key={href}
@@ -29,13 +29,13 @@ export default function TabBar() {
             aria-current={on ? 'page' : undefined}
             className={on ? 'on' : ''}
           >
-            <span className="pg-cart-icon">
-              <MarketIcon name={icon} size={22} />
+            <span className="pg-tab-icon">
+              <MarketIcon name={icon} size={23} />
               {icon === 'cart' && count > 0 && (
-                <span className="pg-badge">{count}</span>
+                <span className="pg-badge">{count > 99 ? '99+' : count}</span>
               )}
             </span>
-            {label}
+            <span>{label}</span>
           </Link>
         );
       })}
