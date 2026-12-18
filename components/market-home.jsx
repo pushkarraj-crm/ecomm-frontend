@@ -280,7 +280,7 @@ export default function MarketHome() {
         {showPopular ? (
           <ProductFeed title="Popular products" params="sort=popular" />
         ) : (
-          <h2>Popular products</h2>
+          <h2 className="pg-feed-title">Popular products</h2>
         )}
       </section>
       <section

@@ -1,5 +1,9 @@
 /* Storefront surfaces are independent of the legacy HTML template card styles. */
 :root {
+  --store-heading: clamp(18px, 15px + 0.8vw, 26px);
+  --store-title: clamp(20px, 17px + 0.9vw, 28px);
+  --store-gap: clamp(16px, 2vw, 28px);
+  --store-heading-gap: clamp(8px, 1vw, 14px);
   --store-accent: #1565e0;
   --store-accent-hover: #0f4fb5;
   --store-text: #252b35;
@@ -20,7 +24,7 @@ html[data-theme='dark'] {
 .storefront-home {
   background: var(--store-surface);
   color: var(--store-text);
-  padding: 24px 0 48px;
+  padding: 3px 0 0;
   font-size: 14px;
 }
 .storefront-container {
@@ -41,7 +45,7 @@ html[data-theme='dark'] {
   justify-content: center;
   flex-wrap: wrap;
   gap: 16px 40px;
-  padding: 22px 0;
+  padding: 12px 0;
   border-top: 1px solid var(--store-border); /* sits just above the footer */
   color: var(--store-muted);
 }
@@ -56,19 +60,19 @@ html[data-theme='dark'] {
   flex-shrink: 0;
 }
 .storefront-section {
-  margin-block: 40px;
+  margin-block: var(--store-gap);
 }
 .storefront-section-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px 24px;
-  margin-bottom: 24px;
+  gap: 4px 12px;
+  margin-bottom: var(--store-heading-gap);
 }
 .storefront-section-heading h2 {
   color: inherit;
-  font-size: clamp(22px, 2vw, 28px);
+  font-size: var(--store-heading);
   line-height: 1.3;
   font-weight: 650;
   margin: 0;
@@ -327,11 +331,13 @@ html[data-theme='dark'] {
 .storefront-services {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px;
-  padding-block: 30px 0;
+  gap: var(--store-gap);
+  padding-block: var(--store-gap);
   border-top: 1px solid var(--store-border);
 }
 .storefront-services article {
+  min-width: 0;
+  overflow-wrap: anywhere;
   display: flex;
   align-items: flex-start;
   flex-direction: column;
@@ -538,9 +544,7 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
   .storefront-container {
     width: calc(100% - 32px);
   }
-  .storefront-home {
-    padding-top: 16px;
-  }
+  .storefront-section-heading > a { font-size: 12px; gap: 4px; }
   .storefront-values {
     justify-content: flex-start;
     gap: 14px;
@@ -549,12 +553,7 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
   .storefront-values > span {
     flex: 1 1 180px;
   }
-  .storefront-section {
-    margin-block: 32px;
-  }
-  .storefront-section-heading {
-    margin-bottom: 20px;
-  }
+  .storefront-section-heading .storefront-eyebrow { font-size: 10px; letter-spacing: .6px; margin-bottom: 2px; }
   .storefront-category {
     flex-basis: 145px;
     min-width: 145px;
@@ -571,8 +570,12 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
   }
   .storefront-services {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 28px 20px;
+    gap: 16px 12px;
   }
+  .storefront-services article { gap: 6px; }
+  .storefront-services h3 { font-size: 14px; line-height: 1.35; }
+  .storefront-services p, .storefront-services a { font-size: 12px; line-height: 1.45; }
+  .storefront-services a { white-space: normal; gap: 4px; }
   .market-header .market-header-main {
     padding: 16px;
     gap: 16px;
