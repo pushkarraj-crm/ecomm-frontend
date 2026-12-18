@@ -119,3 +119,18 @@
   background: #eef5ff;
   border-color: #d0e3ff;
 }
+
+/* Order list, shipment status and rating */
+.entry { margin-bottom: 14px; }
+.entry:has(.rating) .row { border-radius: 18px 18px 0 0; margin-bottom: 0; }
+.entry .rating { border-radius: 0 0 18px 18px; background: #fff7ea; padding: 7px 16px; }
+.entry .rating strong { font-size: 13px; max-width: 46ch; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.timeline { background: linear-gradient(120deg,#edf6ff,#f6fbff); }
+.timeline li { position: relative; min-height: 40px; padding-left: 6px; }
+.timeline li:not(:last-child)::after {
+  position: absolute; width: 2px; height: calc(100% - 10px); top: calc(50% + 5px); left: 10px;
+  content: ''; background: #c5d6ee;
+}
+.timeline li[data-complete=true]:not([aria-current])::after { background: #0a9874; }
+.timeline small { text-align: right; }
+.card:has([data-stage=cancelled]) li[aria-current]::before { background: #c93950; }

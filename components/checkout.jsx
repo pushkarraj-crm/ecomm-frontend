@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import {
   SELLER_APP_URL,
@@ -26,6 +26,7 @@ import {
   Loading,
 } from './ui';
 import CheckoutSummary from './checkout-summary';
+import { Receipt } from './order-tools';
 import GoogleSignIn from './google-signin';
 import { EmptyCart, useServerCart } from './cart';
 import {
@@ -35,6 +36,7 @@ import {
   RadioCard,
   forgetCoupon,
   useCoupon,
+  itemName, itemVariant,
 } from './checkout-parts';
 
 const HERE = '/checkout-delivery-step-one/';
@@ -125,6 +127,14 @@ function CheckoutContent() {
   const { session, refreshCart } = useStore();
   // after an order the cart must not look stale; fall back to this page's own fetch
   const syncCart = () => refreshCart().catch(() => cart.reload());
+  const [step, setStep] = useState(1);
+  const [delivery, setDelivery] = useState(null);
+  const confirmCOD = useRef(null);
+  function go(next) {
+    setError('');
+    setStep(next);
+    window.scrollTo(0, 0);
+  }
   const [selection, setSelection] = useState(''),
     [paymentMode, setPaymentMode] = useState('prepaid'),
     [saved, setSaved] = useState([]),
@@ -178,7 +188,7 @@ function CheckoutContent() {
   }, [paymentMode, appliedCode, cartKey, repriceTry]);
   // the coupon quote has no online-payment discount, so say so until the server answers
   const repricing =
-    paymentMode === 'prepaid' && !methodQuote && !repriceError && !!cartKey;
+    !methodQuote && !repriceError && !!cartKey;
   if (
     (cart.loading && !cart.items.length) ||
     addresses.loading ||
@@ -209,6 +219,24 @@ function CheckoutContent() {
   async function submit(e) {
     e.preventDefault();
     if (busy || couponBusy || checkoutOrder) return;
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    if (step === 1) {
+      const destination = selection ? rows.find(a => String(a.id) === selection) : data;
+      if (!validAddress(destination) || !data.name.trim() || !data.phone.trim()) {
+        setError('Check your name, phone, street, city, state and postal code.');
+        return;
+      }
+      setDelivery({ name: data.name.trim(), phone: data.phone.trim(), address: addressText(destination), cartKey });
+      go(2);
+      return;
+    }
+    if (step !== 3 || delivery?.cartKey !== cartKey) return go(1);
+    if (repricing || repriceError) return;
+    if (paymentMode === 'cod' && e.nativeEvent.submitter?.value !== 'confirm-cod') {
+      confirmCOD.current.showModal();
+      return;
+    }
+    confirmCOD.current?.close();
     if (
       paymentMode === 'cod' ? !gateway.data?.cod_enabled : !gateway.data?.configured
     ) {
@@ -221,7 +249,6 @@ function CheckoutContent() {
     }
     setBusy(true);
     setError('');
-    const data = Object.fromEntries(new FormData(e.currentTarget));
     try {
       let address = rows.find((a) => String(a.id) === selection);
       if (!selection) {
@@ -282,7 +309,9 @@ function CheckoutContent() {
   const locked = busy || !!checkoutOrder;
   return (
     <CheckoutShell
-      at={3}
+      at={step}
+      steps={['Address', 'Confirm details', 'Payment']}
+      locked={locked}
       items={items}
       side={
         <>
@@ -301,17 +330,14 @@ function CheckoutContent() {
               </p>
             )}
           </CheckoutSummary>
+          <h2 className="pg-saving-title">Coupons & savings</h2>
           <CouponBox state={couponState} locked={locked} />
         </>
       }
     >
-      <AccStep
-        n={1}
-        title="Sign in"
-        done
-        note={`Signed in as ${session.email || 'customer'}`}
-      />
-      <AccStep n={2} title="Delivery address" open>
+      <div hidden={step !== 1}>
+
+      <AccStep n={1} title="Delivery address" open>
         <p className="pg-ck-mail">
           Order updates will be sent to <b>{session.email}</b>{' '}
           <button
@@ -382,7 +408,43 @@ function CheckoutContent() {
           </fieldset>
         </form>
       </AccStep>
+      {error && <p role="alert" className="next-error">{error}</p>}
+      <button type="submit" form="checkout-delivery-form" className="pg-btn-primary pg-wide pg-advance" disabled={couponBusy}>Review order →</button>
+      </div>
+      {step > 1 && delivery && <section className="pg-review-address">
+        <div><strong>Delivering to {delivery.name}</strong>
+          {!locked && <button type="button" onClick={() => go(1)}>Change</button>}
+        </div>
+        <p>{delivery.address}</p><small>{delivery.phone}</small>
+      </section>}
+      {step === 2 && <>
+        <section className="pg-review-items">
+          {items.map(item => <article key={item.id ?? item.variant_id}>
+            {item.image && <img src={item.image} alt="" />}
+            <div><strong>{itemName(item)}</strong>
+              <p>{itemVariant(item) && itemVariant(item) + ' · '}Qty {item.quantity}</p>
+              <b>{money(item.price * item.quantity)}</b> {Number(item.mrp) > Number(item.price) && <s>{money(item.mrp * item.quantity)}</s>}
+            </div>
+          </article>)}
+          <Link href="/cart/">Edit items or quantities →</Link>
+        </section>
+        <p className="pg-ck-note">Check your delivery details and apply any coupons before payment. <Link href="/return-policy/">Return policy</Link></p>
+        {delivery.cartKey !== cartKey && <p role="alert">Your cart changed. Review your address again.</p>}
+        <button className="pg-btn-primary pg-wide pg-advance" disabled={couponBusy} onClick={() => go(delivery.cartKey === cartKey ? 3 : 1)}>
+          {delivery.cartKey === cartKey ? 'Continue to payment' : 'Review address'} →
+          {!repricing && methodQuote?.total != null && <span> · {money(methodQuote.total)}</span>}
+        </button>
+      </>}
+      {step === 3 && <>
+      {!locked && <button className="pg-ck-link" onClick={() => go(2)}>‹ Review items</button>}
       <AccStep n={3} title="Payment" open>
+        <details className="pg-pay-options">
+          <summary>Payment methods on PayU</summary>
+          <p><strong>UPI</strong> · Choose your UPI app on PayU.</p>
+          <p><strong>Credit or debit card</strong> · Enter card details only on the payment page.</p>
+          <p><strong>Net banking</strong> · Select a participating bank.</p>
+          <small>Availability is confirmed by PayU. Saved cards and instalments depend on your payment provider.</small>
+        </details>
         <div role="radiogroup" aria-label="Payment method">
           <RadioCard
             name="payment_mode"
@@ -429,14 +491,14 @@ function CheckoutContent() {
             form="checkout-delivery-form"
             className="pg-btn-primary pg-wide"
             disabled={
-              busy ||
+              busy || repricing || !!repriceError ||
               couponBusy ||
               (paymentMode === 'cod'
                 ? !gateway.data?.cod_enabled
                 : !gateway.data?.configured)
             }
           >
-            {busy ? 'Preparing your order…' : 'Place order'}
+            {busy ? 'Preparing your order…' : paymentMode === 'cod' ? 'Review COD order' : 'Place order & continue to PayU'}
           </button>
         )}
         {paymentMode === 'prepaid' && (
@@ -454,6 +516,17 @@ function CheckoutContent() {
           <Link href="/return-policy/">return policy</Link>.
         </p>
       </AccStep>
+      <dialog ref={confirmCOD} className="pg-sheet" aria-label="Confirm cash on delivery">
+        <h2>Confirm cash on delivery</h2>
+        <p>Pay {methodQuote?.total != null ? money(methodQuote.total) : 'the order total'} when your order arrives.</p>
+        <strong>{delivery?.name}</strong>
+        <p>{delivery?.address}</p>
+        <div className="pg-sheet-actions">
+          <button type="button" className="pg-btn-outline" onClick={() => confirmCOD.current.close()}>Cancel</button>
+          <button className="pg-btn-primary" type="submit" form="checkout-delivery-form" value="confirm-cod" disabled={busy || couponBusy || repricing || !!repriceError}>Confirm order</button>
+        </div>
+      </dialog>
+      </>}
     </CheckoutShell>
   );
 }
@@ -518,10 +591,13 @@ const CONFETTI = Array.from({ length: 18 }, (_, n) => ({
 }));
 export function ThankYou() {
   const query = useSearchParams();
+  const { session } = useStore();
   const [reference, setReference] = useState('');
   const [verified, setVerified] = useState(false);
   const cod = query.get('payment_method') === 'cod';
   const id = query.get('order_id');
+  const history = useResource(verified && session && !session.seller ? '/orders/customer/history/?page=1&page_size=24' : null);
+  const placed = itemsOf(history.data).find(order => String(order.id) === id);
   useEffect(() => {
     try {
       const saved = JSON.parse(
@@ -558,7 +634,7 @@ export function ThankYou() {
               <path d="M15 27l7 7 15-16" />
             </svg>
           )}
-          <h1>{verified ? 'Order placed!' : 'Check your order status'}</h1>
+          <h1>{verified ? 'Thanks for shopping with us!' : 'Check your order status'}</h1>
           <p>
             {verified
               ? cod
@@ -574,7 +650,7 @@ export function ThankYou() {
                   <dd>{reference || 'See My orders'}</dd>
                 </div>
                 <div>
-                  <dt>Paid by</dt>
+                  <dt>Payment method</dt>
                   <dd>{cod ? 'Cash on Delivery' : 'Online (PayU)'}</dd>
                 </div>
               </dl>
@@ -591,14 +667,16 @@ export function ThankYou() {
               </ol>
             </>
           )}
+          {verified && placed && <Receipt order={placed} />}
           <div className="pg-done-actions">
-            <Link className="pg-btn-primary" href="/my-order-history/">
+            <Link className="pg-btn-primary" href={verified && placed ? "/my-order-history/?order=" + encodeURIComponent(id) : "/my-order-history/"}>
               Track order
             </Link>
             <Link className="pg-btn-outline" href="/">
               Continue shopping
             </Link>
           </div>
+          <p className="pg-ck-note">Keep your OTP and PIN private. <Link href="/help-center/">Get help with your order →</Link></p>
         </div>
       </section>
     </AuthGate>

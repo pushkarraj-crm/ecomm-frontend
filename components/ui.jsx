@@ -1,4 +1,5 @@
 'use client';
+import DeliveryPin from './delivery-pin';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -170,6 +171,7 @@ export function AddressFields({ value = {}, prefix = '' }) {
           required={!['address_line_2', 'landmark'].includes(name)}
         />
       ))}
+      <DeliveryPin field={prefix + 'landmark'} />
       <label className="next-checkbox">
         <input
           name={prefix + 'is_default'}

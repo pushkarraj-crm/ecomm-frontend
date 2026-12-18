@@ -324,6 +324,10 @@ function AccountContent({ section }) {
             <Link href="/account/coupons/">Coupons</Link>
             <Link href="/help-center/">Help</Link>
           </div>
+          <div className="pg-account-links">
+            <Link href="/my-order-history/">Track orders →</Link>
+            <Link href="/account/coupons/">Offers & coupons →</Link>
+          </div>
           <Menu active={active} />
         </aside>
         <div className="pg-acct-card pg-acct-panel">

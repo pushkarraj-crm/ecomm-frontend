@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { download, request } from '@/lib/api.mjs';
 import { invoiceLink } from '@/lib/invoice.mjs';
+import { Cancellation } from './order-tools';
 import RefundStatus from './refund-status';
 export default function OrderActions({ shipment, paid, onReload }) {
   const [open, setOpen] = useState(false),
@@ -80,7 +81,10 @@ export default function OrderActions({ shipment, paid, onReload }) {
         </div>
       ))}
       <RefundStatus state={shipment.refund_status} onReload={onReload} />
-      {(paid || (unpaidCOD && shipment.status === 'pending')) && (
+      {(paid || unpaidCOD) && shipment.status === 'pending' &&
+        !(shipment.customer_requests || []).some(r => r.kind === 'cancel' && !['rejected','declined'].includes(r.status)) &&
+        <Cancellation shipment={shipment} reload={onReload} />}
+      {paid && (
         <button
           className="market-outline-button"
           type="button"
@@ -95,9 +99,6 @@ export default function OrderActions({ shipment, paid, onReload }) {
           <label>
             Request type
             <select name="kind" required>
-              {shipment.status === 'pending' && (
-                <option value="cancel">Request cancellation</option>
-              )}
               {!unpaidCOD && shipment.status === 'delivered' && (
                 <option value="return">Request return</option>
               )}

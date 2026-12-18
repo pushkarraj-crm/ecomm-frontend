@@ -20,6 +20,7 @@ function CompactTabs({ items }) {
   const tabs = [
     { href: '/', name: 'For You' },
     ...items,
+    { href: '/shop/?sort=newest', name: 'New arrivals' },
     { href: '/home/categories/', name: 'All categories' },
   ];
   const active = tabs.find(({ href }) => {
@@ -27,6 +28,7 @@ function CompactTabs({ items }) {
     if (route !== path) return false;
     if (!search) return true;
     const params = new URLSearchParams(search);
+    if (params.has('sort')) return params.get('sort') === query.get('sort') && !category && !ids;
     return (category && params.get('category') === category) ||
       (ids && params.get('category_ids') === ids);
   })?.href;

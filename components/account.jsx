@@ -57,7 +57,7 @@ export function Addresses() {
     return <p>Add your name and mobile number in Profile information first.</p>;
   if (addresses.error) return <ErrorState error={addresses.error} retry={addresses.reload} />;
   return (
-    <div className="row row--30">
+    <div className="row row--30 pg-address-book">
       <div className="col-lg-7">
         {rows.length ? (
           rows.map((a) => (
@@ -74,6 +74,7 @@ export function Addresses() {
                   disabled={busy}
                   onClick={() => {
                     setEditing(a);
+                    requestAnimationFrame(() => document.querySelector('.pg-address-book form')?.scrollIntoView({block:'start'}));
                     setFormVersion((n) => n + 1);
                   }}
                 >

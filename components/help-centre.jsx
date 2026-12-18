@@ -32,10 +32,11 @@ export default function HelpCentre() {
     }
   }
   return (
-    <section className="rbt-section-gap2">
+    <section className="pg-customer pg-support">
       <div className="container market-help">
         <p className="market-eyebrow">Customer care</p>
         <h1>How can we help?</h1>
+        <p>For an order, open its details and choose Order help. Never share a password, OTP or card PIN.</p>
         <div className="market-help-topics">
           {[
             [

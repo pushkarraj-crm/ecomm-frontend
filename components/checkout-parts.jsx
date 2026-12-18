@@ -7,10 +7,10 @@ import { offerText } from '@/lib/offers.mjs';
 import { useStore } from './store-provider';
 
 // Cart → Address → Payment; `at` is the current step (1–3).
-export function StepsBar({ at }) {
+export function StepsBar({ at, labels = ['Cart', 'Address', 'Payment'] }) {
   return (
     <ol className="pg-steps" aria-label="Checkout progress">
-      {['Cart', 'Address', 'Payment'].map((name, n) => (
+      {labels.map((name, n) => (
         <li
           key={name}
           className={n + 1 < at ? 'ok' : n + 1 === at ? 'on' : ''}
@@ -34,14 +34,14 @@ export const itemVariant = (i) =>
   i.variant_label ||
   [i.size || i.variant?.size, i.color || i.variant?.color].filter(Boolean).join(' / ');
 
-export function CheckoutShell({ at, items, side, children }) {
+export function CheckoutShell({ at, items, side, children, steps, locked }) {
   return (
     <section className="pg-ck container">
-      <StepsBar at={at} />
+      <StepsBar at={at} labels={steps} />
       <header className="pg-ck-title">
-        <Link href="/cart/">‹ Back to cart</Link>
+        {!locked && <Link href="/cart/">‹ Back to cart</Link>}
         <h1>
-          Checkout{' '}
+          {steps ? steps[at-1] : 'Checkout'}{' '}
           <span>({itemCount(items.reduce((sum, item) => sum + Number(item.quantity), 0))})</span>
         </h1>
         <span><MarketIcon name="lock" size={16} /> Secure checkout</span>
@@ -50,6 +50,7 @@ export function CheckoutShell({ at, items, side, children }) {
         <div>{children}</div>
         <aside className="pg-ck-side">
           {side}
+          {(!steps || at !== 2) && <>
           <ul className="pg-ck-items" aria-label="Items in your order">
             {items.map((item) => {
               const quantity = Number(item.quantity);
@@ -76,9 +77,10 @@ export function CheckoutShell({ at, items, side, children }) {
               );
             })}
           </ul>
-          <Link className="pg-ck-edit" href="/cart/">
+          {!locked && <Link className="pg-ck-edit" href="/cart/">
             Change items or quantities
-          </Link>
+          </Link>}
+          </>}
         </aside>
       </div>
     </section>

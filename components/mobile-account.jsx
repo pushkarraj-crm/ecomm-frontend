@@ -16,7 +16,6 @@ const icons = {
 const support = [
   ['headphones', 'Help centre & tickets', '/help-center/'],
   ['returns', 'Return policy', '/return-policy/'],
-  ['lock', 'Privacy policy', '/privacy-policy/'],
   ['document', 'Terms & conditions', '/terms-policy/'],
   ['store', 'About Prigamart', '/about/'],
 ];
@@ -40,7 +39,7 @@ function Group({ title, rows }) {
 }
 
 export default function MobileAccount() {
-  const { session, wishlist, cartCount } = useStore();
+  const { session, wishlist, cartCount, coupons } = useStore();
   const [recent, setRecent] = useState(recentViews);
   const signedIn = Boolean(session && !session.seller);
   const profile = useResource(signedIn ? '/customer/profile/' : null);
@@ -87,7 +86,7 @@ export default function MobileAccount() {
       </nav>
       <Link className={styles.coupon} href={privateLink('/account/coupons/')}>
         <MarketIcon name="ticket" size={26} />
-        <span><strong>My coupons</strong><small>{signedIn ? 'View available offers' : 'Sign in to see your offers'}</small></span>
+        <span><strong>My coupons</strong><small>{signedIn ? coupons.length ? coupons.length + ' offers to explore' : 'View available offers' : 'Sign in to see your offers'}</small></span>
         <MarketIcon name="arrow" size={19} />
       </Link>
       {recent.length > 0 && (
@@ -111,6 +110,11 @@ export default function MobileAccount() {
           .map((item) => [icons[item.slug], item.label, accountHref(item)]);
         return rows.length ? <Group key={title} title={title === 'My stuff' ? 'My activity' : title} rows={rows} /> : null;
       })}
+      <Group title="Explore Prigamart" rows={[
+        ['grid', 'Browse departments', '/home/categories/'],
+        ['bag', 'Just arrived', '/shop/?sort=newest'],
+        ['lock', 'Privacy & security', '/privacy-policy/'],
+      ]} />
       <Group title="Help & policies" rows={support} />
       <a className={styles.seller} href={SELLER_APP_URL + '/signup'}><MarketIcon name="store" size={20} />Sell on Prigamart <span aria-hidden="true">↗</span></a>
       {signedIn && <LogoutButton className={styles.logout} />}
