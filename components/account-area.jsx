@@ -1,7 +1,8 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
+import MobileAccount from './mobile-account';
 import { clearSession, itemsOf, request } from '@/lib/api.mjs';
 import { ACCOUNT_GROUPS, accountHref, sectionLabel, splitName } from '@/lib/account-sections.mjs';
 import { offerText } from '@/lib/offers.mjs';
@@ -337,7 +338,20 @@ function AccountContent({ section }) {
   );
 }
 
+const mobileQuery = '(max-width: 767px)';
+function subscribeMobile(callback) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener('change', callback);
+  return () => media.removeEventListener('change', callback);
+}
+
 export default function AccountArea({ section = '' }) {
+  const mobile = useSyncExternalStore(subscribeMobile, () => window.matchMedia(mobileQuery).matches, () => null);
+  const { ready, session } = useStore();
+  if (!section && !session?.seller) {
+    if (mobile === null || !ready) return <Loading />;
+    if (mobile) return <MobileAccount key={session?.email || 'guest'} />;
+  }
   return (
     <AuthGate>
       <AccountContent section={section} />

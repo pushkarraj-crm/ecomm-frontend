@@ -1,4 +1,5 @@
 'use client';
+import { clearViews } from '@/lib/recent-views.mjs';
 import {
   createContext,
   useCallback,
@@ -28,8 +29,12 @@ export function StoreProvider({ children }) {
     [coupons, setCoupons] = useState([]);
   const merging = useRef(false);
   useEffect(() => {
+    let previous;
     const update = () => {
-      setSession(readSession());
+      const current = readSession();
+      if (previous && previous.email !== current?.email) clearViews();
+      previous = current;
+      setSession(current);
       setReady(true);
     };
     update();

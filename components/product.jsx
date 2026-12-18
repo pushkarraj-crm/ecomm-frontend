@@ -12,6 +12,7 @@ import { useResource, useStore } from './store-provider';
 import { useAddToCart } from './add-to-cart';
 import DeliveryCheck from './delivery-check';
 import { ProductCard } from './catalog';
+import { rememberView } from '@/lib/recent-views.mjs';
 import { trackClick } from '@/lib/product-stats.mjs';
 import ProductFeed from './product-feed';
 import { ProductTabs } from './product-parts';
@@ -55,6 +56,7 @@ export default function Product({ productId }) {
     setPhoto(0);
     if (tracked.current !== String(p.id)) {
       tracked.current = String(p.id);
+      rememberView(p);
       trackClick(p.id);
     }
   }, [resource.data, id]);

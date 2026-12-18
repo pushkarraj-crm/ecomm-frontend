@@ -13,7 +13,8 @@ export default function Auth({ mode = 'login' }) {
   const query = useSearchParams(),
     router = useRouter();
   const next = safeNext(query.get('next'));
-  const afterSignIn = /^\/account\/?(?:\?|$)/.test(next) ? '/' : next;
+  const accountMenu = next === '/account/' && query.get('source') === 'menu';
+  const afterSignIn = !accountMenu && /^\/account\/?(?:\?|$)/.test(next) ? '/' : next;
   const reset = mode === 'reset',
     register = mode === 'register',
     tokenReset = reset && query.has('uid') && query.has('token');
@@ -182,7 +183,7 @@ export default function Auth({ mode = 'login' }) {
             {!reset && (
               <p>
                 {register ? 'Already registered?' : 'New here?'}{' '}
-                <Link href={register ? '/signin/' : '/signup/'}>
+                <Link href={(register ? '/signin/' : '/signup/') + (accountMenu ? '?next=%2Faccount%2F&source=menu' : '')}>
                   {register ? 'Sign in' : 'Create an account'}
                 </Link>
               </p>

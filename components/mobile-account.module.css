@@ -1,0 +1,86 @@
+.page {
+  --ink: #122853;
+  padding: 14px 14px 24px;
+  background: #f5f8fd;
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.page a { color: inherit; text-decoration: none; }
+.page :is(h1,h2,p) { margin: 0; color: inherit; }
+.page h2 { font-size: 16px; font-weight: 700; margin: 21px 2px 9px; }
+.hero {
+  background: radial-gradient(circle at 92% 135%, #ffda993d 0 31%, transparent 31.4%),
+    radial-gradient(circle at 100% 145%, #badbff70 0 49%, transparent 49.4%),
+    linear-gradient(115deg, #fff, #e6f1ff);
+  border: 1px solid #dbe6fa;
+  border-radius: 22px;
+  padding: 18px 16px;
+}
+.intro, .help, .actions, .coupon, .rows a, .seller, .recentTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.intro div { min-width: 0; }
+.intro small { color: #42608d; font-size: 12px; }
+.avatar, .shortcuts span {
+  display: grid;
+  place-items: center;
+  border-radius: 16px;
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+.avatar { background: #1459ce; color: white; font-weight: 700; font-size: 20px; }
+.page .help {
+  margin-left: auto;
+  background: white;
+  padding: 9px 12px;
+  border-radius: 22px;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #124ea7;
+}
+.hero p { margin: 14px 0; font-size: 13px; color: #385078; }
+.actions a, .logout {
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 600;
+  min-height: 44px;
+  border-radius: 13px;
+  background: white;
+  color: #124ea7;
+  flex: 1;
+  text-align: center;
+}
+.actions a:first-child { background: #125eda; color: white; }
+.hero .edit { display: inline-block; margin-top: 12px; color: #124ea7; font-weight: 600; }
+.shortcuts { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 18px 0; }
+.shortcuts a { display: grid; justify-items: center; gap: 6px; font-weight: 600; font-size: clamp(11px,3vw,13px); }
+.shortcuts span { position: relative; background: #dceaff; color: #1256bf; }
+.shortcuts a:nth-child(2) span { background: #ffe3ee; color: #bd235b; }
+.shortcuts a:nth-child(3) span { background: #ffead4; color: #ae5000; }
+.shortcuts a:last-child span { background: #d5f4eb; color: #047362; }
+.shortcuts b {
+  position: absolute; top: -5px; right: -6px; border-radius: 16px; padding: 2px 5px;
+  background: #154fb6; color: white; font-size: 10px; min-width: 19px; text-align: center;
+}
+.page .coupon { background: #eeeaff; color: #51349b; border-radius: 16px; padding: 13px 16px; }
+.coupon small { display: block; font-size: 12px; }
+.coupon svg:last-child, .rows a span, .seller span, .recentTitle button { margin-left: auto; }
+.rows, .seller { background: white; border: 1px solid #e5ebf5; padding: 0 15px; border-radius: 17px; }
+.rows a, .seller { min-height: 50px; font-weight: 500; font-size: 13px; }
+.rows a + a { border-top: 1px solid #edf1f7; }
+.rows svg, .seller svg { color: #175dcb; }
+.rows a span, .seller span { color: #6880a6; font-size: 20px; }
+.seller, .logout { margin-top: 14px; }
+.logout { width: 100%; color: #b52945; border: 1px solid #efd6df; }
+.recentTitle button { background: transparent; color: #1655b8; border: 0; font-size: 13px; padding: 12px 4px 0; }
+.recent { display: flex; gap: 10px; overflow-x: auto; }
+.recent a { flex: none; width: 96px; }
+.recent img { width: 96px; height: 96px; object-fit: contain; background: white; border-radius: 14px; }
+.recent span { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; margin-top: 5px; }
+.page a:active { opacity: .72; }
