@@ -131,7 +131,10 @@ export default function Header() {
       >
         <div className="pg-main">
           <Link href="/" className="pg-logo" aria-label="Prigamart home">
-            <img src="/brand/logo.png" alt="Prigamart" width="192" height="40" />
+            <picture>
+              <source media="(max-width: 599px)" srcSet="/brand/logo-mark.png" />
+              <img src="/brand/logo.png" alt="Prigamart" width="192" height="40" />
+            </picture>
           </Link>
           <SearchSuggestions categories={list} />
           <div className="pg-actions">

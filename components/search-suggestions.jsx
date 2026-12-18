@@ -42,6 +42,18 @@ export default function SearchSuggestions({ categories = [] }) {
   const voice = useRef(null);
   const scanInput = useRef(null);
   const input = useRef(null);
+  useEffect(() => {
+    const phone = window.matchMedia('(max-width: 599px)');
+    const field = input.current;
+    const fullHint = field.placeholder;
+    const updateHint = () => { field.placeholder = phone.matches ? 'Search' : fullHint; };
+    updateHint();
+    phone.addEventListener('change', updateHint);
+    return () => {
+      phone.removeEventListener('change', updateHint);
+      field.placeholder = fullHint;
+    };
+  }, []);
   const [message, setMessage] = useState('');
   useEffect(() => () => voice.current?.abort(), []);
   useEffect(() => {
