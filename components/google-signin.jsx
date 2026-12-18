@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { Field } from './ui';
+import MarketIcon from './market-icon';
 let googleScript;
 function loadGoogle() {
   if (window.google?.accounts?.id) return Promise.resolve();
@@ -22,7 +24,7 @@ function loadGoogle() {
     });
   return googleScript;
 }
-export default function GoogleSignIn({ role, request, onSuccess }) {
+export default function GoogleSignIn({ role, request, onSuccess, headingTag: Heading = 'h1' }) {
   const host = useRef(null),
     success = useRef(onSuccess);
   success.current = onSuccess;
@@ -116,14 +118,18 @@ export default function GoogleSignIn({ role, request, onSuccess }) {
 
   if (signup) {
     return (
-      <form className="google-signin-block" onSubmit={completeSignup}>
-        <h2 className="h5">Complete your Google signup</h2>
-        <p>{signup.email}</p>
-        <label htmlFor="google-signup-name">Full name</label>
-        <input id="google-signup-name" name="name" autoComplete="name" defaultValue={signup.name} maxLength={255} required />
-        <label htmlFor="google-signup-mobile">Mobile number</label>
-        <input id="google-signup-mobile" name="mobile_number" type="tel" autoComplete="tel" pattern="[+]?\d{10,14}" required />
-        {error && <p role="alert">{error}</p>}
+      <form className="pg-google-signup" onSubmit={completeSignup} aria-busy={working}>
+        <Heading>Complete your Google signup</Heading>
+        <div className="pg-google-identity">
+          <MarketIcon name="user" size={22} />
+          <div><small>Google account</small><strong>{signup.email}</strong></div>
+        </div>
+        <Field id="google-signup-name" label="Full name" name="name" autoComplete="name"
+          defaultValue={signup.name} maxLength={255} />
+        <Field id="google-signup-mobile" label="Mobile number" name="mobile_number"
+          type="tel" autoComplete="tel" pattern="[+]?\d{10,14}" aria-describedby="google-phone-hint" />
+        <small id="google-phone-hint">Enter 10–14 digits, with or without a country code.</small>
+        {error && <p role="alert" className="next-error">{error}</p>}
         <button type="submit" className="rbt-btn" disabled={working}>
           {working ? 'Creating account…' : 'Create account'}
         </button>

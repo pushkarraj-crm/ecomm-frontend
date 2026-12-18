@@ -9,7 +9,7 @@ const Catalog = dynamic(() => import('./catalog'));
 const Product = dynamic(() => import('./product'));
 const Cart = dynamic(() => import('./cart'));
 const Account = dynamic(() => import('./account-area'));
-const Orders = dynamic(() => import('./account').then((m) => m.Orders));
+const Orders = dynamic(() => import('./orders'));
 const Wishlist = dynamic(() => import('./wishlist'));
 const Checkout = dynamic(() => import('./checkout'));
 const ThankYou = dynamic(() => import('./checkout').then((m) => m.ThankYou));

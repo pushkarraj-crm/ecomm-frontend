@@ -45,6 +45,7 @@ function LoginStep() {
   return (
     <div className="pg-login">
       <GoogleSignIn
+        headingTag="h3"
         role="customer"
         request={request}
         onSuccess={async (data) => {
