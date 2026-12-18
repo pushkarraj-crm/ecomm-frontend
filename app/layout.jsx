@@ -7,6 +7,7 @@ import './globals.css';
 import './marketplace.css';
 import './storefront.css';
 import './prigamart.css';
+import './customer.css';
 const poppins = Poppins({
   subsets: ['latin'],
   weight: ['400', '500', '600', '700', '800'],

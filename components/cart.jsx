@@ -1,4 +1,5 @@
 'use client';
+import MarketIcon from './market-icon';
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { money, quantityValue, request } from '@/lib/api.mjs';
@@ -11,6 +12,7 @@ import CheckoutSummary from './checkout-summary';
 import {
   CouponBox,
   StepsBar,
+  itemCount,
   itemName,
   itemVariant,
   useCoupon,
@@ -111,12 +113,13 @@ export function EmptyCart() {
   return (
     <section className="pg-ck container">
       <div className="pg-empty">
-        <div aria-hidden="true">🛒</div>
+        <div className="pg-empty-art"><MarketIcon name="cart" size={38} /></div>
         <h1>Your cart is empty</h1>
         <p>Explore the catalog and find something you love.</p>
         <Link className="pg-btn-primary" href="/">
           Shop now
         </Link>
+        <Link className="pg-cart-wish" href="/wishlist/">View wishlist →</Link>
       </div>
     </section>
   );
@@ -132,6 +135,10 @@ function CartLayout({ items, children, summary, coupon, quote, estimate = false 
   return (
     <section className="pg-ck container">
       <StepsBar at={1} />
+      <div className="pg-page-intro">
+        <div><h1>My cart</h1><p>{itemCount(items.reduce((sum, item) => sum + Number(item.quantity), 0))} · Review quantities before checkout</p></div>
+        <Link href="/wishlist/">View wishlist →</Link>
+      </div>
       <div className="pg-ck-grid">
         <div>
           <div className="pg-box pg-deliver">
@@ -159,7 +166,7 @@ function CartLayout({ items, children, summary, coupon, quote, estimate = false 
           </button>
         </div>
         <Link className="pg-btn-primary" href={CHECKOUT}>
-          Place order
+          Checkout
         </Link>
       </div>
     </section>
@@ -168,7 +175,7 @@ function CartLayout({ items, children, summary, coupon, quote, estimate = false 
 
 const placeOrder = (
   <Link className="pg-btn-primary pg-sum-cta" href={CHECKOUT}>
-    Place order
+    Checkout
   </Link>
 );
 

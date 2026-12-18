@@ -7,6 +7,7 @@ import {
   addressText,
   clearSession,
   itemsOf,
+  money,
   request,
   saveSession,
   validAddress,
@@ -96,7 +97,7 @@ function SignedOutCheckout({ seller }) {
       items={guestCart}
       side={<CheckoutSummary items={guestCart} estimate />}
     >
-      <AccStep n={1} title="Login" open>
+      <AccStep n={1} title="Sign in" open>
         {seller ? (
           <p role="status">
             Seller accounts can’t place customer orders.{' '}
@@ -305,7 +306,7 @@ function CheckoutContent() {
     >
       <AccStep
         n={1}
-        title="Login"
+        title="Sign in"
         done
         note={`Signed in as ${session.email || 'customer'}`}
       />
@@ -404,13 +405,22 @@ function CheckoutContent() {
           )}
         </div>
         <p className="pg-ck-note" role="status">
-          {gateway.data?.mode === 'test' && 'Online payments are in test mode. '}
-          Cash on Delivery orders are payable on delivery.
+          {paymentMode === 'cod'
+            ? 'Keep the order total ready to pay at delivery.'
+            : gateway.data?.mode === 'test'
+              ? 'Online payments are in test mode.'
+              : 'Review your address and total before placing the order. Online payment follows on PayU.'}
         </p>
         {error && (
           <p role="alert" className="next-error">
             {error}
           </p>
+        )}
+        {!checkoutOrder && !repriceError && methodQuote?.total != null && !repricing && (
+          <div className="pg-pay-review" aria-live="polite">
+            <span>{paymentMode === 'cod' ? 'Due on delivery' : 'Online payment total'}</span>
+            <strong>{money(methodQuote.total)}</strong>
+          </div>
         )}
         {!checkoutOrder && (
           <button
@@ -471,7 +481,7 @@ function PaymentReturn({ orderId }) {
   }, [orderId, router, retry]);
   if (error)
     return (
-      <section className="container next-panel">
+      <section className="container next-panel pg-payment-return">
         <h1>Check payment status</h1>
         <p role="alert">{error}</p>
         <Button onClick={() => setRetry((value) => value + 1)}>Check again</Button>{' '}

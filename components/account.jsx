@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import OrderActions from './order-actions';
 import { useState } from 'react';
 import { addressText, itemsOf, money, request } from '@/lib/api.mjs';
@@ -132,29 +133,52 @@ function orderPaymentLabel(order) {
   return 'Online payment pending';
 }
 
+function orderItemName(item) {
+  return item.product?.name || item.product_name || (typeof item.product === 'string' && item.product) || 'Product';
+}
+
 function OrdersContent() {
+  const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const resource = useResource(
     '/orders/customer/history/?page=' + page + '&page_size=24',
   );
+  const orders = itemsOf(resource.data);
+  const term = search.trim().toLowerCase();
+  const matches = orders.filter((order) =>
+    [order.order_number, order.id, ...(order.seller_orders || []).flatMap(
+      (part) => (part.items || []).map(orderItemName)
+    )].some((value) => String(value ?? '').toLowerCase().includes(term))
+  );
   return (
-    <section className="rbt-section-gap2">
+    <section className="pg-customer pg-orders">
       <div className="container">
-        <h1 className="h3">My Order History</h1>
+        <div className="pg-page-intro">
+          <div><h1>My orders</h1><p>Track deliveries, check payments and manage returns.</p></div>
+          <Link href="/help-center/">Get help →</Link>
+        </div>
         <AccountNav />
+        {orders.length > 0 && (
+          <label className="pg-order-find">
+            Search this page
+            <input type="search" placeholder="Order number or product name" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </label>
+        )}
         {resource.loading ? (
           <Loading />
         ) : resource.error ? (
           <ErrorState error={resource.error} retry={resource.reload} />
-        ) : !itemsOf(resource.data).length ? (
-          <Empty title="No orders yet" />
+        ) : !orders.length ? (
+          <Empty title="No orders yet"><p>Your purchases and shipment updates will appear here.</p></Empty>
+        ) : !matches.length ? (
+          <button className="pg-btn-outline" onClick={() => setSearch('')}>No matches · Clear search</button>
         ) : (
-          itemsOf(resource.data).map((o) => (
-            <article className="next-panel mb--24" key={o.id}>
+          matches.map((o) => (
+            <article className="next-panel pg-order-card" key={o.id}>
               <div className="d-flex justify-content-between flex-wrap">
                 <h2 className="h5">Order {o.order_number || o.id}</h2>
                 <span className="rbt-badge">
-                  {o.order_status || o.status || 'pending'}
+                  {(o.order_status || o.status || 'pending').replaceAll('_', ' ')}
                 </span>
               </div>
               <p>
@@ -170,14 +194,14 @@ function OrdersContent() {
               )}
               {(o.seller_orders || []).map((part, index) => (
                 <div className="next-order-part" key={part.id || index}>
-                  <strong>Delivery: {shipmentStage(part)}</strong>
+                  <strong>Delivery · {shipmentStage(part).replaceAll('_', ' ')}</strong>
                   {(o.payment_method === 'cod' ||
                     ['paid', 'partially_refunded'].includes(o.status)) && (
                     <ol className="market-order-timeline">
                       {[
                         ['pending', 'Order received'],
                         ['accepted', 'Accepted by seller'],
-                        ['shipped', 'Dispatched'],
+                        ['shipped', 'Shipped'],
                         ['delivered', 'Delivered'],
                       ].map(([status, label], index) => (
                         <li
@@ -201,9 +225,7 @@ function OrdersContent() {
                   )}
                   {(part.items || []).map((i, index) => (
                     <p key={i.id || index}>
-                      {typeof i.product === 'object'
-                        ? i.product.name
-                        : i.product || i.product_name || 'Product'}{' '}
+                      {orderItemName(i)}{' '}
                       × {i.quantity}
                     </p>
                   ))}
@@ -217,12 +239,12 @@ function OrdersContent() {
             </article>
           ))
         )}
-        <Pager
+        {(resource.data?.previous || resource.data?.next) && <Pager
           page={page}
           previous={resource.data?.previous}
           next={resource.data?.next}
-          change={setPage}
-        />
+          change={(n) => { setSearch(''); setPage(n); }}
+        />}
       </div>
     </section>
   );

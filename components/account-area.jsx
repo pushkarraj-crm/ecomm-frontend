@@ -314,7 +314,7 @@ function AccountContent({ section }) {
   if (profile.error && profile.error.status !== 404)
     return <ErrorState error={profile.error} retry={profile.reload} />;
   return (
-    <section className="rbt-section-gap2">
+    <section className="pg-customer">
       <div className={`container pg-acct ${section ? 'is-section' : 'is-home'}`}>
         <aside className="pg-acct-side">
           <Hello name={profile.data?.name || session?.name} />
@@ -331,6 +331,13 @@ function AccountContent({ section }) {
             ‹ My account
           </Link>
           <h1 className="h4">{sectionLabel(active)}</h1>
+          {active === 'profile' && (
+            <div className="pg-profile-tools">
+              <p>Keep your contact details up to date for order and delivery updates.</p>
+              <Link href="/account/addresses/">Saved addresses</Link>
+              <Link href="/account/password/">Change password</Link>
+            </div>
+          )}
           <Panel section={active} profile={profile} />
         </div>
       </div>

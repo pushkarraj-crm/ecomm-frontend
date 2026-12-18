@@ -1,4 +1,5 @@
 'use client';
+import MarketIcon from './market-icon';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { money, request } from '@/lib/api.mjs';
@@ -43,7 +44,7 @@ export function CheckoutShell({ at, items, side, children }) {
           Checkout{' '}
           <span>({itemCount(items.reduce((sum, item) => sum + Number(item.quantity), 0))})</span>
         </h1>
-        <span>🔒 Secure checkout</span>
+        <span><MarketIcon name="lock" size={16} /> Secure checkout</span>
       </header>
       <div className="pg-ck-grid">
         <div>{children}</div>

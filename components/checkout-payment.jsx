@@ -36,6 +36,10 @@ export default function CheckoutPayment({ order, configured, onPaid }) {
         order && <p>Complete delivery details and continue to payment.</p>
       ) : (
         <>
+          <div className="pg-pay-review">
+            <span>Pay online with PayU</span>
+            <strong>{money(order.total)}</strong>
+          </div>
           <form
             action={order.payment.action}
             method="post"
@@ -51,7 +55,7 @@ export default function CheckoutPayment({ order, configured, onPaid }) {
           </form>
           <p className="own-payment-note">
             You'll choose UPI, card or net banking on PayU's secure page. Your order
-            is confirmed only after server verification.
+            is confirmed only after verification. If you already paid, check the status below before trying again.
           </p>
           {order.payment.mode === 'test' && (
             <p className="own-payment-note">Test mode — no real money is charged.</p>

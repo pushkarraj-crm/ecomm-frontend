@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import MarketIcon from './market-icon';
 import GoogleSignIn from './google-signin';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
@@ -10,6 +11,7 @@ export default function Auth({ mode = 'login' }) {
     [error, setError] = useState(''),
     [message, setMessage] = useState(''),
     [prefill, setPrefill] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const query = useSearchParams(),
     router = useRouter();
   const next = safeNext(query.get('next'));
@@ -93,14 +95,33 @@ export default function Auth({ mode = 'login' }) {
       ? 'Create Account'
       : 'Sign In';
   return (
-    <section className="rbt-component-area rbt-section-gap2">
-      <div className="container">
+    <section className="pg-access">
+      <div className="pg-access-wrap">
+        <aside className="pg-access-art">
+          <img src="/brand/logo.png" width="168" height="35" alt="Prigamart" />
+          <h2>{reset ? 'Back to your account' : 'Your shopping, in one place.'}</h2>
+          <p><MarketIcon name="bag" />Track orders and returns</p>
+          <p><MarketIcon name="pin" />Save delivery addresses</p>
+          <p><MarketIcon name="ticket" />Find your coupons</p>
+          <svg viewBox="0 0 340 188" fill="none" aria-hidden="true">
+            <ellipse cx="169" cy="164" rx="137" ry="14" fill="#d0e3fc" />
+            <path d="M76 58h111l12 102H63z" fill="#1766dc"/>
+            <path d="M104 72V48a27 27 0 0 1 54 0v24" stroke="#123672" strokeWidth="8" strokeLinecap="round"/>
+            <path d="M99 103q21 31 50 0" stroke="white" strokeWidth="7" strokeLinecap="round"/>
+            <path d="M156 89l63-19 65 19-64 22z" fill="#ffd08b"/>
+            <path d="M156 89l64 22v61l-64-20z" fill="#ff9d38"/>
+            <path d="M220 111l64-22v63l-64 20z" fill="#ec7118"/>
+            <path d="M181 82l64 21v24l13-4V99l-64-21" fill="#fff0d6"/>
+            <path d="M286 13l5 16 16 5-16 5-5 16-5-16-16-5 16-5z" fill="#ff921c"/>
+            <circle cx="40" cy="85" r="7" fill="#7bb4ff"/>
+          </svg>
+        </aside>
         <div className="rbt-login-form next-auth">
           <h1 className="h3">{heading}</h1>
           <p className="description">
             {reset
               ? 'Manage access to your account.'
-              : 'Welcome to Prigamart. Enter your details to continue.'}
+              : register ? 'Use your email and mobile number to get started.' : 'Welcome back! Sign in to manage your orders.'}
           </p>
           {!reset && !message && (
             <GoogleSignIn
@@ -155,11 +176,17 @@ export default function Auth({ mode = 'login' }) {
                 <Field
                   label={tokenReset ? 'New password' : 'Password'}
                   name={tokenReset ? 'new_password' : 'password'}
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   autoComplete={
                     register || tokenReset ? 'new-password' : 'current-password'
                   }
                 />
+              )}
+              {(!reset || tokenReset) && (
+                <label className="pg-reveal-password">
+                  <input type="checkbox" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
+                  Show password
+                </label>
               )}
               {error && (
                 <p className="next-error" role="alert">
@@ -179,7 +206,7 @@ export default function Auth({ mode = 'login' }) {
               </Button>
             </form>
           )}
-          <div className="mt--24">
+          <div className="pg-access-links">
             {!reset && (
               <p>
                 {register ? 'Already registered?' : 'New here?'}{' '}
@@ -192,6 +219,7 @@ export default function Auth({ mode = 'login' }) {
               <Link href="/reset-password/">Forgot password?</Link>
             )}
           </div>
+          {register && <p className="pg-legal">Read our <Link href="/terms-policy/">terms</Link> and <Link href="/privacy-policy/">privacy policy</Link>.</p>}
         </div>
       </div>
     </section>
