@@ -6,6 +6,8 @@ const paths = {
   bag: 'M4 7h16l1 14H3Z M8 7V5a4 4 0 0 1 8 0v2',
   heart:
     'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',
+  mic: 'M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4',
+  scan: 'M3 8V5q0-2 2-2h3 M16 3h3q2 0 2 2v3 M21 16v3q0 2-2 2h-3 M8 21H5q-2 0-2-2v-3 M7 7h3v3H7Z M14 7h3v3h-3Z M7 14h3v3H7Z M14 14h1v1h2v2',
   grid: 'M3 3h7v7H3Z M14 3h7v7h-7Z M3 14h7v7H3Z M14 14h7v7h-7Z',
   layers: 'm12 3 10 5-10 5L2 8Z M2 12l10 5 10-5 M2 16l10 5 10-5',
   store: 'M3 10h18l-2-7H5Z M4 10v11h16V10 M9 21v-7h6v7',

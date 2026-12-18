@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
-import { useEffect, useRef } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useRef } from 'react';
 import { SELLER_APP_URL, itemsOf } from '@/lib/api.mjs';
 import { useResource, useStore } from './store-provider';
 import MarketIcon from './market-icon';
@@ -11,6 +12,41 @@ import { navbarCategories, visibleMenuItems } from '@/lib/category-menu.mjs';
 import CategoryArt from './category-art';
 import HorizontalScroll from './horizontal-scroll';
 import { Loading, ErrorState } from './ui';
+function CompactTabs({ items }) {
+  const path = usePathname();
+  const query = useSearchParams();
+  const category = query.get('category');
+  const ids = query.get('category_ids');
+  const tabs = [
+    { href: '/', name: 'For You' },
+    ...items,
+    { href: '/home/categories/', name: 'All categories' },
+  ];
+  const active = tabs.find(({ href }) => {
+    const [route, search] = href.split('?');
+    if (route !== path) return false;
+    if (!search) return true;
+    const params = new URLSearchParams(search);
+    return (category && params.get('category') === category) ||
+      (ids && params.get('category_ids') === ids);
+  })?.href;
+  const row = useRef(null);
+  useEffect(() => {
+    const nav = row.current;
+    const tab = nav.querySelector('[aria-current]');
+    nav.scrollLeft = tab ? tab.offsetLeft - (nav.clientWidth - tab.offsetWidth) / 2 : 0;
+  }, [active, items.length]);
+  return (
+    <nav ref={row} className="pg-compact-tabs" aria-label="Shop by category">
+      {tabs.map(({ href, name }) => (
+        <Link key={href} href={href} aria-current={href === active ? 'page' : undefined}>
+          {name}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export default function Header() {
   const header = useRef(null);
   useEffect(() => {
@@ -117,6 +153,9 @@ export default function Header() {
             </Link>
           </div>
         </div>
+        <Suspense fallback={<div className="pg-compact-tabs" />}>
+          <CompactTabs items={menuItems} />
+        </Suspense>
         <nav
           className="pg-r3 pg-home-cats"
           aria-label="Shop by category"

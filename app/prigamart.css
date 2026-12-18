@@ -506,63 +506,6 @@ html .storefront-section:empty {
   .pg-header .market-theme-button > span:last-child {
     display: none;
   }
-  .pg-header .pg-main {
-    flex-wrap: wrap;
-    padding: 6px 12px;
-    gap: 8px;
-  }
-  .pg-logo {
-    margin-right: auto;
-  }
-  .pg-logo img { height: clamp(24px, 8vw, 32px); }
-  .pg-header .market-account-avatar { display: grid; }
-  .pg-header .pg-main .market-search {
-    order: 3;
-    flex: 1 1 100%;
-  }
-  .pg-header .market-account-copy,
-  .pg-header .market-profile-menu > summary::after {
-    display: none;
-  }
-  .pg-header .market-account-trigger {
-    padding: 0;
-    min-width: 0;
-  }
-  .pg-header .pg-search-select {
-    min-width: 0;
-    max-width: 90px;
-  }
-  .pg-header .pg-search-select:has(option:first-child:checked) {
-    width: 56px;
-    padding-left: 8px;
-  }
-  .pg-header .market-search input {
-    min-width: 0;
-    text-overflow: ellipsis;
-  }
-  .pg-lbl {
-    display: none;
-  }
-  .pg-actions {
-    gap: 2px;
-  }
-  .pg-header .pg-actions .pg-action,
-  .pg-header .pg-actions .market-account-trigger {
-    display: grid;
-    place-items: center;
-    width: 40px;
-    height: 40px;
-    border-radius: 50%;
-    background: var(--pg-blue-soft);
-    color: var(--pg-blue);
-  }
-  .pg-header .pg-actions .pg-action:active {
-    background: var(--pg-line);
-  }
-  .pg-header .pg-actions .pg-badge {
-    top: -8px;
-    right: -7px;
-  }
   html .pg-footer.market-footer {
     grid-template-columns: 1fr 1fr;
     padding: 24px 18px;
@@ -3399,4 +3342,114 @@ html[data-theme='dark'] .pg-acct-delete {
   gap: 0.75rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid #e4ebf5;
+}
+
+/* Compact storefront header */
+.pg-compact-tabs,
+.pg-header .market-search :is(.pg-voice, .pg-scan, input[type=file], .pg-search-message) {
+  display: none;
+}
+@media (max-width: 1024px) {
+  .pg-util, .pg-header .pg-logo, .pg-header .pg-r3,
+  .pg-header .market-search .pg-search-select { display: none; }
+  .market-header.pg-header {
+    background: linear-gradient(175deg, #003383, #052bd5);
+    border: 0;
+    box-shadow: 0 1px 4px #00277320;
+  }
+  .pg-header .pg-main {
+    flex-wrap: nowrap;
+    padding: 11px 12px 0 15px;
+    gap: 10px;
+  }
+  .pg-header .pg-main .market-search {
+    position: relative;
+    order: 0;
+    flex: 1 1 auto;
+    margin: 0 44px 0 0;
+    padding: 0;
+    height: clamp(44px, 11vw, 50px);
+    background: white;
+    border-radius: 12px;
+    border: 1px solid #d2daeb;
+    gap: 0;
+    overflow: visible;
+  }
+  .pg-header .market-search > input[type=search] {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    padding: 0;
+    color: #17202e;
+  }
+  .pg-header .market-search > button:is([type=submit], .pg-voice, .pg-scan) {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    background: transparent;
+    color: #40444a;
+    padding: 0;
+    border: 0;
+    box-shadow: none;
+  }
+  .pg-header .market-search > button[type=submit] { order: -1; }
+  .pg-header .market-search > button.pg-scan {
+    position: absolute;
+    left: calc(100% + 4px);
+    top: 50%;
+    transform: translateY(-50%);
+    color: white;
+  }
+  .pg-header .market-search .pg-search-message {
+    display: block;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    z-index: 5;
+    padding: 8px;
+    background: white;
+    color: #16294a;
+    font-size: 13px;
+  }
+  .pg-header .pg-actions { color: white; gap: 14px; }
+  .pg-header .pg-actions .pg-action { color: white; }
+  .pg-header .market-account-copy, .pg-header .pg-lbl { display: none; }
+  .pg-compact-tabs {
+    position: relative;
+    display: flex;
+    height: 40px;
+    padding-inline: 7px;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .pg-compact-tabs a {
+    position: relative;
+    flex: none;
+    max-width: 10em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-inline: 8px;
+    color: white;
+    text-decoration: none;
+    font-size: clamp(13px, 3.5vw, 16px);
+    line-height: 40px;
+  }
+  .pg-compact-tabs a:is(:hover, :focus-visible) { color: white; outline-offset: -3px; }
+  .pg-compact-tabs a[aria-current] { font-weight: 700; }
+  .pg-compact-tabs a[aria-current]::after {
+    content: '';
+    position: absolute;
+    inset: auto 4px 0;
+    height: 4px;
+    border-radius: 5px;
+    background: white;
+  }
+}
+@media (max-width: 767px) {
+  .pg-header .pg-actions { display: none; }
 }
