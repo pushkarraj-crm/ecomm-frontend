@@ -139,10 +139,11 @@ a.product:is(:hover,:focus-visible) strong { color: #1254bc; text-decoration: un
 .rating > div { gap:4px; }
 .rating button { cursor:pointer; font:inherit; }
 .rating .write, .review header button { border:1px solid #c1d9ff; background:white; color:#1456bd; border-radius:12px; padding:9px 14px; font-weight:600; }
+.stars button:disabled { cursor: default; opacity: .65; }
 .stars, .scale { display:flex; }
 .stars button, .scale button { border:none; background:transparent; display:grid; place-items:center; padding:0; width:clamp(28px,8.4vw,40px); min-height:42px; }
 .stars svg, .scale svg { width:70%; max-width:28px; fill:white; stroke:#7991b0; stroke-width:1.5; stroke-linejoin:round; }
-.rating svg[data-lit=true], .rating button:hover > svg[data-lit] { fill:#ffc438; stroke:#d18a05; }
+.rating svg[data-lit=true], .rating button:enabled:hover > svg[data-lit] { fill:#ffc438; stroke:#d18a05; }
 .review { padding:0; width:min(580px,94vw); max-height:92dvh; margin:auto; border:0; border-radius:24px; color:#132c52; overflow:auto; overscroll-behavior:contain; }
 .review::backdrop { background:#071e42a6; }
 :global(body):has(.review[open]) { overflow:hidden; }

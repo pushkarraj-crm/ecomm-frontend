@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orderProductId, orderVariant, orderStage, orderPaymentLabel, matchesOrder, orderItems } from '../lib/order-view.mjs';
+import { matchingOrderProduct, reviewState, orderProductId, orderVariant, orderStage, orderPaymentLabel, matchesOrder, orderItems } from '../lib/order-view.mjs';
 
 const split = {
   order_number: 'PM-42',
@@ -44,4 +44,19 @@ test('choose the purchased variant before the first catalog colour', () => {
   const product = {variants: [{id: 19, color: 'Pink'}, {id: 20, color: 'White', size: 'Free Size'}]};
   assert.equal(orderVariant({variant_label: 'White / Free Size'}, product).id, 20);
   assert.equal(orderVariant({variant_id: '19', color: 'White'}, product).id, 19);
+});
+
+test('review controls are visible before delivery and active after delivery', () => {
+  assert.equal(reviewState({status:'pending'}), 'waiting');
+  assert.equal(reviewState({status:'shipped'}), 'waiting');
+  assert.equal(reviewState({status:'Delivered'}), 'ready');
+  assert.equal(reviewState({status:'returned', delivered_at:'2026-12-12'}), 'ready');
+  assert.equal(reviewState({status:'cancelled'}), 'hidden');
+});
+test('missing product ID only resolves from a unique matching title', () => {
+  const item = {product_name:'Pillow'};
+  const product = {id:42, name:'Pillow'};
+  assert.equal(matchingOrderProduct(item,[product]), product);
+  assert.equal(matchingOrderProduct(item,[product,{...product,id:43}]), null);
+  assert.equal(matchingOrderProduct(item,[]), null);
 });

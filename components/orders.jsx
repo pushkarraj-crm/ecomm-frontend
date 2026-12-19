@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { createContext, useContext, useRef, useState } from 'react';
 import { addressText, itemsOf, media, productImages, money, request } from '@/lib/api.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
-import { orderProductId, orderVariant, matchesOrder, orderItemName, orderItems, orderPaymentLabel, orderStage, shipmentStage } from '@/lib/order-view.mjs';
+import { reviewState, matchingOrderProduct, orderProductId, orderVariant, matchesOrder, orderItemName, orderItems, orderPaymentLabel, orderStage, shipmentStage } from '@/lib/order-view.mjs';
 import { refundHeadline } from '@/lib/refunds.mjs';
 import { useResource } from './store-provider';
 import { AuthGate, Loading, ErrorState, Empty, Pager } from './ui';
@@ -32,20 +32,25 @@ function date(value) {
   return new Date(value).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
 }
 
+function useOrderProduct(item, needImage = false) {
+  const id = orderProductId(item);
+  const name = orderItemName(item);
+  const search = !id && name !== 'Product';
+  const path = search ? '/products/?search=' + encodeURIComponent(name) + '&page_size=10'
+    : id && needImage ? '/products/' + id + '/' : null;
+  const { data, loading } = useResource(path, { public: true });
+  const product = search ? matchingOrderProduct(item, itemsOf(data))
+    : data && String(data.id) === id ? data : item.product;
+  return { product, productId: id || orderProductId({ product }), loading };
+}
+
 function OrderedProduct({ item = {}, details = false }) {
   const [failed, setFailed] = useState([]);
-  const id = orderProductId(item);
   const name = orderItemName(item);
   const image = item.image || item.product_image || item.image_url || item.variant?.image || item.thumbnail;
   const snapshot = media(image?.image || image?.url || image);
   const direct = snapshot && !failed.includes(snapshot);
-  const search = !id && name !== 'Product';
-  const path = search ? '/products/?search=' + encodeURIComponent(name) + '&page_size=10'
-    : id && !direct ? '/products/' + id + '/' : null;
-  const { data } = useResource(path, { public: true });
-  const matches = search && data ? itemsOf(data).filter(p => p.name === name) : [];
-  const product = search ? (matches.length === 1 ? matches[0] : null)
-    : data && String(data.id) === id ? data : item.product;
+  const { product, productId } = useOrderProduct(item, !direct);
   const variant = orderVariant(item, product);
   const photos = product ? [...(variant ? productImages(product, variant) : []), ...productImages(product)] : [];
   const src = direct ? snapshot : photos.find(url => !failed.includes(url));
@@ -54,7 +59,6 @@ function OrderedProduct({ item = {}, details = false }) {
       : <MarketIcon name="bag" size={28} />}
   </span>;
   if (!details) return photo;
-  const productId = id || orderProductId({ product });
   const content = <>{photo}<div><strong>{name}</strong>
     <small>{[item.variant_label || [item.color, item.size].filter(Boolean).join(' / '), item.quantity && 'Qty ' + item.quantity].filter(Boolean).join(' · ')}</small>
   </div></>;
@@ -78,7 +82,7 @@ function ReviewsProvider({ children }) {
 
 function Stars({ title, value, choose, large = false }) {
   return <div role="group" aria-label={title} className={large ? styles.scale : styles.stars}>
-    {labels.map((label, i) => <button key={label} type="button"
+    {labels.map((label, i) => <button key={label} type="button" disabled={!choose}
       aria-label={title + ', ' + (i+1) + ' of 5, ' + label}
       aria-pressed={value === i+1} onClick={() => choose(i+1)}>
       <svg viewBox="0 0 24 24" aria-hidden="true" data-lit={i < value}>
@@ -89,7 +93,18 @@ function Stars({ title, value, choose, large = false }) {
   </div>;
 }
 
-function Rating({ item, delivered, showName, details }) {
+function Rating({ item, part, showName, details }) {
+  const state = reviewState(part);
+  if (state === 'hidden') return null;
+  if (state === 'ready') return <ProductReview item={item} delivered={part.delivered_at} showName={showName} details={details} />;
+  return <section className={styles.rating} aria-label={'Review ' + orderItemName(item)}>
+    {showName && <small>{orderItemName(item)}</small>}
+    <div><strong>Rate &amp; Review</strong><Stars title="Rating available after delivery" value={0} /></div>
+    <small>Available after delivery</small>
+  </section>;
+}
+
+function ProductReview({ item, delivered, showName, details }) {
   const { ratings, setSubmitted } = useContext(ReviewContext);
   const dialog = useRef(null);
   const [opened, setOpened] = useState(false);
@@ -98,9 +113,12 @@ function Rating({ item, delivered, showName, details }) {
   const [scores, setScores] = useState({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const id = orderProductId(item);
+  const { productId: id, loading } = useOrderProduct(item);
   const name = orderItemName(item);
-  if (!id) return null;
+  if (!id) return <section className={styles.rating}>
+    <strong>Rate &amp; Review</strong>
+    <small>{loading ? 'Finding product…' : 'We could not identify this product. Please contact support.'}</small>
+  </section>;
   const saved = ratings[id];
   function open(value) {
     setOpened(true);
@@ -195,7 +213,7 @@ function Shipment({ part, order, reload }) {
     {(part.items || []).map((item, index) => {
       return <div key={item.id ?? index}>
         <OrderedProduct item={item} details />
-        {(stage === 'delivered' || part.delivered_at) && <Rating details item={item} delivered={part.delivered_at} />}
+        <Rating details item={item} part={part} />
       </div>;
     })}
     {current >= 0 && <details className={styles.timeline} open>
@@ -308,9 +326,9 @@ function History() {
                 </div>
                 <b>{order.total_amount == null ? '—' : money(order.total_amount)}</b><span aria-hidden="true">›</span>
               </Link>
-              {parts.filter(part => part.status === 'delivered' || part.delivered_at).map((part, i) =>
+              {parts.map((part, i) =>
                 (part.items || []).map((item, j) => <Rating key={(part.id ?? i) + '-' + (item.id ?? j)}
-                  item={item} delivered={part.delivered_at} showName={items.length > 1} />))}
+                  item={item} part={part} showName={items.length > 1} />))}
               </div>;
             })}
           </>}
