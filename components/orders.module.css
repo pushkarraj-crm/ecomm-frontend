@@ -66,7 +66,7 @@
 .row:hover { border-color: #85adf1; color: #124b9d; }
 .row strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-weight: 600; margin: 5px 0; }
 .row > span:last-child { color: #50729e; font-size: 24px; }
-.photo { width: clamp(62px,12vw,88px); aspect-ratio: 1; flex: none; display: grid; place-items: center; background: #eff5ff; color: #2460bd; border-radius: 14px; }
+.photo { overflow: hidden; grid-template: minmax(0,1fr) / minmax(0,1fr); width: clamp(62px,12vw,88px); aspect-ratio: 1; flex: none; display: grid; place-items: center; background: #eff5ff; color: #2460bd; border-radius: 14px; }
 .photo img { width: 100%; height: 100%; object-fit: contain; border-radius: inherit; }
 .badge { display: inline-block; background: #e7f1ff; color: #174fac; border-radius: 16px; padding: 4px 10px; font-size: 12px; font-weight: 600; text-transform: capitalize; }
 .badge[data-stage=delivered] { color: #046953; background: #dbf8ea; }
@@ -74,7 +74,8 @@
 .layout { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(290px,1fr); gap: 16px; margin-bottom: 25px; }
 .number, .line, .card dl div, .rating > div { justify-content: space-between; flex-wrap: wrap; }
 .number { padding: 0 4px 14px; overflow-wrap: anywhere; }
-.product { padding: 15px 0; gap: 14px; }
+.product { padding: 15px 0; gap: 14px; overflow-wrap: anywhere; }
+a.product:is(:hover,:focus-visible) strong { color: #1254bc; text-decoration: underline; }
 .card summary { display: list-item; cursor: pointer; font-size: 15px; font-weight: 600; color: #193c76; }
 .card p { margin: 12px 0 0; font-size: 14px; line-height: 1.6; }
 .card dl { margin: 12px 0 0; }

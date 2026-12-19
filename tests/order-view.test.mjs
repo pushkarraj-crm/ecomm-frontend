@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { orderStage, orderPaymentLabel, matchesOrder, orderItems } from '../lib/order-view.mjs';
+import { orderProductId, orderVariant, orderStage, orderPaymentLabel, matchesOrder, orderItems } from '../lib/order-view.mjs';
 
 const split = {
   order_number: 'PM-42',
@@ -33,4 +33,15 @@ test('history without a shipment uses order-level items and status', () => {
   const order = {order_status:'delivered', items:[{product:'Desk lamp'}]};
   assert.ok(matchesOrder(order, 'lamp', 'Delivered'));
   assert.equal(orderPaymentLabel({status:'paid'}), 'Paid online');
+});
+
+test('resolve ordered product independently of order line and variant IDs', () => {
+  assert.equal(orderProductId({id: 44, product_id: 8, variant_id: 20}), '8');
+  assert.equal(orderProductId({product: {id: 8}}), '8');
+  assert.equal(orderProductId({id: 44, product: 'Tank top'}), '');
+});
+test('choose the purchased variant before the first catalog colour', () => {
+  const product = {variants: [{id: 19, color: 'Pink'}, {id: 20, color: 'White', size: 'Free Size'}]};
+  assert.equal(orderVariant({variant_label: 'White / Free Size'}, product).id, 20);
+  assert.equal(orderVariant({variant_id: '19', color: 'White'}, product).id, 19);
 });

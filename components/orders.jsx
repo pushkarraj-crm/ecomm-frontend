@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState } from 'react';
-import { addressText, itemsOf, media, money, request } from '@/lib/api.mjs';
-import { matchesOrder, orderItemName, orderItems, orderPaymentLabel, orderStage, shipmentStage } from '@/lib/order-view.mjs';
+import { addressText, itemsOf, media, productImages, money, request } from '@/lib/api.mjs';
+import { productUrl } from '@/lib/product-url.mjs';
+import { orderProductId, orderVariant, matchesOrder, orderItemName, orderItems, orderPaymentLabel, orderStage, shipmentStage } from '@/lib/order-view.mjs';
 import { refundHeadline } from '@/lib/refunds.mjs';
 import { useResource } from './store-provider';
 import { AuthGate, Loading, ErrorState, Empty, Pager } from './ui';
@@ -29,13 +30,35 @@ function date(value) {
   return new Date(value).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' });
 }
 
-function Photo({ item }) {
-  const [failed, setFailed] = useState(false);
-  const image = item?.image || item?.product_image || item?.image_url || item?.product?.image || item?.thumbnail;
-  const src = media(image?.url || image);
-  return <span className={styles.photo}>
-    {src && !failed ? <img alt="" src={src} loading="lazy" onError={() => setFailed(true)} /> : <MarketIcon name="bag" size={28} />}
+function OrderedProduct({ item = {}, details = false }) {
+  const [failed, setFailed] = useState([]);
+  const id = orderProductId(item);
+  const name = orderItemName(item);
+  const image = item.image || item.product_image || item.image_url || item.variant?.image || item.thumbnail;
+  const snapshot = media(image?.image || image?.url || image);
+  const direct = snapshot && !failed.includes(snapshot);
+  const search = !id && name !== 'Product';
+  const path = search ? '/products/?search=' + encodeURIComponent(name) + '&page_size=10'
+    : id && !direct ? '/products/' + id + '/' : null;
+  const { data } = useResource(path, { public: true });
+  const matches = search && data ? itemsOf(data).filter(p => p.name === name) : [];
+  const product = search ? (matches.length === 1 ? matches[0] : null)
+    : data && String(data.id) === id ? data : item.product;
+  const variant = orderVariant(item, product);
+  const photos = product ? [...(variant ? productImages(product, variant) : []), ...productImages(product)] : [];
+  const src = direct ? snapshot : photos.find(url => !failed.includes(url));
+  const photo = <span className={styles.photo}>
+    {src ? <img alt="" src={src} loading="lazy" onError={() => setFailed(prev => [...prev, src])} />
+      : <MarketIcon name="bag" size={28} />}
   </span>;
+  if (!details) return photo;
+  const productId = id || orderProductId({ product });
+  const content = <>{photo}<div><strong>{name}</strong>
+    <small>{[item.variant_label || [item.color, item.size].filter(Boolean).join(' / '), item.quantity && 'Qty ' + item.quantity].filter(Boolean).join(' · ')}</small>
+  </div></>;
+  return productId
+    ? <Link className={styles.product} href={productUrl({id: productId, name, slug: product?.slug || item.product_slug})}>{content}</Link>
+    : <div className={styles.product}>{content}</div>;
 }
 
 function Rating({ productId, name }) {
@@ -80,14 +103,9 @@ function Shipment({ part, order, reload }) {
       <small>{part.seller_store_name || part.store_name}</small>
     </div>
     {(part.items || []).map((item, index) => {
-      const id = item.product_id || item.product?.id || item.product;
+      const id = orderProductId(item);
       return <div key={item.id ?? index}>
-        <div className={styles.product}>
-          <Photo item={item} />
-          <div><strong>{orderItemName(item)}</strong>
-            <small>{[item.variant_label || [item.color, item.size].filter(Boolean).join(' / '), item.quantity && 'Qty ' + item.quantity].filter(Boolean).join(' · ')}</small>
-          </div>
-        </div>
+        <OrderedProduct item={item} details />
         {stage === 'delivered' && /^[1-9]\d*$/.test(id) && <Rating productId={id} />}
       </div>;
     })}
@@ -192,9 +210,9 @@ function History() {
               const refund = order.seller_orders?.find(part=>part.refund_status)?.refund_status;
               const delivered = order.seller_orders?.find(part => part.status === 'delivered');
               const reviewItem = delivered?.items?.[0];
-              const reviewId = reviewItem?.product_id || reviewItem?.product?.id || reviewItem?.product;
+              const reviewId = reviewItem && orderProductId(reviewItem);
               return <div key={reference(order)} className={styles.entry}><Link className={styles.row} key={reference(order)} href={base + '?page=' + page + '&order=' + encodeURIComponent(reference(order))}>
-                <Photo item={items[0]} />
+                <OrderedProduct item={items[0]} />
                 <div>
                   <span className={styles.badge} data-stage={stage}>{label(stage)}</span>
                   <strong>{items.length ? orderItemName(items[0]) : 'Order #' + (order.order_number || order.id)}</strong>
