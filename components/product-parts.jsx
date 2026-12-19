@@ -1,4 +1,5 @@
 'use client';
+import { ReviewMedia } from './review-media';
 import Link from 'next/link';
 import { returnText, heightText } from '@/lib/product-info.mjs';
 import { Field } from './ui';
@@ -133,6 +134,7 @@ export function ProductTabs({ p, variant, tab, setTab, review, busy }) {
                 <article className="pg-review" key={r.id || i}>
                   <span className="pg-rbox">{r.rating} ★</span>
                   <p>{r.comment}</p>
+                  <ReviewMedia review={r} />
                 </article>
               ))
             ) : (

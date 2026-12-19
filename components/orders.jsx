@@ -1,7 +1,9 @@
 'use client';
+import { ReviewUpload } from './review-media';
+import { reviewBody, reviewMedia } from '@/lib/review-media.mjs';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { createContext, useContext, useRef, useState } from 'react';
 import { addressText, itemsOf, media, productImages, money, request } from '@/lib/api.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 import { orderProductId, orderVariant, matchesOrder, orderItemName, orderItems, orderPaymentLabel, orderStage, shipmentStage } from '@/lib/order-view.mjs';
@@ -61,35 +63,123 @@ function OrderedProduct({ item = {}, details = false }) {
     : <div className={styles.product}>{content}</div>;
 }
 
-function Rating({ productId, name }) {
+const labels = ['Terrible', 'Bad', 'Okay', 'Good', 'Great'];
+const aspects = ['Quality', 'Design', 'Size & fit', 'Value for money'];
+const ReviewContext = createContext(null);
+
+function ReviewsProvider({ children }) {
+  const { data } = useResource('/products/review/');
+  const [submitted, setSubmitted] = useState({});
+  const ratings = Object.fromEntries(itemsOf(data).map(r => [r.product_id, Number(r.rating)]));
+  return <ReviewContext.Provider value={{ ratings: {...ratings, ...submitted}, setSubmitted }}>
+    {children}
+  </ReviewContext.Provider>;
+}
+
+function Stars({ title, value, choose, large = false }) {
+  return <div role="group" aria-label={title} className={large ? styles.scale : styles.stars}>
+    {labels.map((label, i) => <button key={label} type="button"
+      aria-label={title + ', ' + (i+1) + ' of 5, ' + label}
+      aria-pressed={value === i+1} onClick={() => choose(i+1)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" data-lit={i < value}>
+        <path d="M12 2 15 8.3 22 9.3 17 14.2 18.2 21.3 12 18 5.8 21.3 7 14.2 2 9.3 9 8.3Z" />
+      </svg>
+      {large && <span>{label}</span>}
+    </button>)}
+  </div>;
+}
+
+function Rating({ item, delivered, showName, details }) {
+  const { ratings, setSubmitted } = useContext(ReviewContext);
+  const dialog = useRef(null);
+  const [opened, setOpened] = useState(false);
   const [stars, setStars] = useState(0);
+  const [file, setFile] = useState(null);
+  const [scores, setScores] = useState({});
   const [busy, setBusy] = useState(false);
-  const [done, setDone] = useState(false);
   const [error, setError] = useState('');
+  const id = orderProductId(item);
+  const name = orderItemName(item);
+  if (!id) return null;
+  const saved = ratings[id];
+  function open(value) {
+    setOpened(true);
+    setStars(value);
+    setError('');
+    dialog.current.showModal();
+    dialog.current.scrollTop = 0;
+  }
   async function submit(event) {
     event.preventDefault();
     if (busy || !stars) return;
-    const comment = new FormData(event.currentTarget).get('comment').trim();
-    if (!comment) return setError('Please add a review.');
+    const text = new FormData(event.currentTarget).get('comment').trim();
+    if (!text) return setError('Please write a few words about the product.');
+    const breakdown = aspects.filter(key => scores[key]).map(key => key + ' ' + scores[key] + '/5');
+    const comment = [text, breakdown.join(' · ')].filter(Boolean).join('\n\n');
+    setError('');
     setBusy(true);
     try {
-      await request('/products/review/', { method: 'POST', body: { product_id: Number(productId), rating: stars, comment } });
-      setDone(true);
-    } catch (e) { setError(e.message); }
+      const endpoint = '/products/review/';
+      let schema;
+      if (file) {
+        const options = await request(endpoint, {method: 'OPTIONS'}).catch(e => {
+          if (e.status && e.status !== 405) throw e;
+        });
+        schema = options?.actions?.POST;
+      }
+      const body = reviewBody({product_id: Number(id), rating: stars, comment}, file, schema);
+      const result = await request(endpoint, {method: 'POST', body});
+      if (file && !reviewMedia(result)) {
+        const list = await request(endpoint).catch(() => null);
+        const record = itemsOf(list).find(r => String(r.product_id) === id && r.comment === comment);
+        if (!reviewMedia(record)) setError('Review submitted. Attachment upload could not be confirmed. Check My Reviews before trying again.');
+      }
+      setFile(null);
+      dialog.current.close();
+      setSubmitted(prev => ({...prev, [id]: stars}));
+    } catch (e) { setError(e.message || 'Please try again.'); }
     finally { setBusy(false); }
   }
-  if (done) return <p role="status">Thank you for your review.</p>;
-  return <form className={styles.rating} onSubmit={submit}>
-    <div><strong>{name ? 'Rate · ' + name : 'Rate product'}</strong><div>
-      {[1,2,3,4,5].map(n => <button key={n} type="button" disabled={busy} onClick={() => setStars(n)}
-        aria-label={n + ' out of 5 stars'} aria-pressed={stars === n}>{stars >= n ? '★' : '☆'}</button>)}
-    </div></div>
-    {stars > 0 && <>
-      <textarea name="comment" aria-label="Your review" placeholder="What did you think of this product?" maxLength={2000} required />
-      {error && <p role="alert">{error}</p>}
-      <button className="pg-btn-primary" disabled={busy}>{busy ? 'Submitting…' : 'Submit review'}</button>
-    </>}
-  </form>;
+  return <section className={styles.rating} aria-label={'Review ' + name}>
+    {details && <strong>Rate your experience</strong>}
+    {showName && <small>{name}</small>}
+    {saved ? <div role="status"><strong>Your rating · {saved}/5</strong>
+      <Link href={productUrl({id, name})}>View product →</Link></div> :
+    <div>
+      <Stars title="Product rating" value={stars} choose={open} />
+      <button className={styles.write} onClick={() => open(stars)}>Write review</button>
+    </div>}
+    {saved && error && <p role="status">{error}</p>}
+    <dialog ref={dialog} aria-label="Share your experience" className={styles.review}
+      onCancel={event => { if (busy) event.preventDefault(); }}>
+      <form onSubmit={submit}>
+        <header><h2>Share your experience</h2>
+          <button type="button" aria-label="Close review" disabled={busy} onClick={() => dialog.current.close()}>×</button>
+        </header>
+        <div className={styles.reviewItem}>
+          {opened && <OrderedProduct item={item} />}
+          <div><strong>{name}</strong><small>{date(delivered) ? 'Delivered on ' + date(delivered) : item.variant_label}</small></div>
+        </div>
+        <fieldset disabled={busy}>
+          <legend>How was the product?</legend>
+          <Stars large title="Overall rating" value={stars} choose={setStars} />
+          <ReviewUpload file={file} change={setFile} />
+          <details open>
+            <summary>{stars && stars < 3 ? 'What went wrong?' : 'Rate the details'} (optional)</summary>
+            {aspects.map(key => <div key={key}>{key}
+              <Stars title={key} value={scores[key]} choose={n => setScores(prev => ({...prev, [key]: prev[key] === n ? 0 : n}))} />
+            </div>)}
+            <small>These scores appear in your public review. Tap a selected star to clear it.</small>
+          </details>
+          <label>Tell us more
+            <textarea name="comment" required maxLength={900} rows={4} placeholder="What worked well? What would you change?" />
+          </label>
+        </fieldset>
+        {error && <p role="alert">{error}</p>}
+        <footer><button type="submit" disabled={busy || !stars}>{busy ? 'Submitting…' : 'Submit review'}</button></footer>
+      </form>
+    </dialog>
+  </section>;
 }
 
 function Shipment({ part, order, reload }) {
@@ -103,10 +193,9 @@ function Shipment({ part, order, reload }) {
       <small>{part.seller_store_name || part.store_name}</small>
     </div>
     {(part.items || []).map((item, index) => {
-      const id = orderProductId(item);
       return <div key={item.id ?? index}>
         <OrderedProduct item={item} details />
-        {stage === 'delivered' && /^[1-9]\d*$/.test(id) && <Rating productId={id} />}
+        {(stage === 'delivered' || part.delivered_at) && <Rating details item={item} delivered={part.delivered_at} />}
       </div>;
     })}
     {current >= 0 && <details className={styles.timeline} open>
@@ -128,7 +217,7 @@ function Details({ order, reload }) {
   const address = typeof destination === 'object' && destination ? addressText(destination) : destination;
   const recipient = [order.customer_name || destination?.name, order.phone || destination?.mobile_number].filter(Boolean).join(' · ');
   const number = order.order_number || order.id;
-  const parts = order.seller_orders?.length ? order.seller_orders : [{items:order.items,status:orderStage(order)}];
+  const parts = order.seller_orders?.length ? order.seller_orders : [{...order,status:orderStage(order)}];
   return <>
     <div className={styles.number}>
       <div><strong>Order #{number}</strong><small>{date(order.created_at)}</small></div>
@@ -208,9 +297,7 @@ function History() {
               const items = orderItems(order);
               const stage = orderStage(order);
               const refund = order.seller_orders?.find(part=>part.refund_status)?.refund_status;
-              const delivered = order.seller_orders?.find(part => part.status === 'delivered');
-              const reviewItem = delivered?.items?.[0];
-              const reviewId = reviewItem && orderProductId(reviewItem);
+              const parts = order.seller_orders?.length ? order.seller_orders : [{...order, status: stage}];
               return <div key={reference(order)} className={styles.entry}><Link className={styles.row} key={reference(order)} href={base + '?page=' + page + '&order=' + encodeURIComponent(reference(order))}>
                 <OrderedProduct item={items[0]} />
                 <div>
@@ -221,7 +308,9 @@ function History() {
                 </div>
                 <b>{order.total_amount == null ? '—' : money(order.total_amount)}</b><span aria-hidden="true">›</span>
               </Link>
-              {reviewItem && /^[1-9]\d*$/.test(reviewId) && <Rating productId={reviewId} name={orderItemName(reviewItem)} />}
+              {parts.filter(part => part.status === 'delivered' || part.delivered_at).map((part, i) =>
+                (part.items || []).map((item, j) => <Rating key={(part.id ?? i) + '-' + (item.id ?? j)}
+                  item={item} delivered={part.delivered_at} showName={items.length > 1} />))}
               </div>;
             })}
           </>}
@@ -232,5 +321,5 @@ function History() {
 }
 
 export default function Orders() {
-  return <AuthGate><History /></AuthGate>;
+  return <AuthGate><ReviewsProvider><History /></ReviewsProvider></AuthGate>;
 }

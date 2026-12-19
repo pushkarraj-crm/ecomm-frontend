@@ -1,4 +1,5 @@
 'use client';
+import { ReviewMedia } from './review-media';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, useSyncExternalStore } from 'react';
@@ -283,6 +284,7 @@ function Reviews() {
         {'☆'.repeat(5 - r.rating)}
       </p>
       {r.comment && <p>{r.comment}</p>}
+      <ReviewMedia review={r} />
     </article>
   ));
 }
