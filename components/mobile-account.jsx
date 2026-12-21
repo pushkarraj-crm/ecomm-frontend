@@ -70,8 +70,8 @@ export default function MobileAccount() {
           <>
             <p>Sign in to track orders and save your addresses.</p>
             <div className={styles.actions}>
-              <Link href="/signin/?next=%2Faccount%2F&source=menu">Sign in</Link>
-              <Link href="/signup/?next=%2Faccount%2F&source=menu">Create account</Link>
+              <Link href="/signin/">Sign in</Link>
+              <Link href="/signup/">Create account</Link>
             </div>
           </>
         )}
