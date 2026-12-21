@@ -1,9 +1,12 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import { addressText, itemsOf, request } from '@/lib/api.mjs';
+import MarketIcon from './market-icon';
+
 export default function DeliveryCheck({
   compact = false,
   currentLocation = false,
+  enableGps = false,
   session = null,
 }) {
   const [code, setCode] = useState(''),
@@ -36,14 +39,14 @@ export default function DeliveryCheck({
   }, []);
 
   useEffect(() => {
-    if (!currentLocation || !open) return;
+    if (!currentLocation || !enableGps || !open) return;
     const controller = new AbortController();
     fetch('/delivery-location/', { signal: controller.signal })
       .then((response) => response.json())
       .then((data) => setLocationEnabled(data.enabled === true))
       .catch(() => {});
     return () => controller.abort();
-  }, [currentLocation, open]);
+  }, [currentLocation, enableGps, open]);
 
   useEffect(() => {
     if (!currentLocation || !open || !session) return;
@@ -108,8 +111,8 @@ export default function DeliveryCheck({
     } catch (error) {
       setLocationMessage(
         error?.code === 1
-          ? 'Location permission was denied. Enter your PIN below.'
-          : 'Could not find your delivery PIN. Enter it below.',
+          ? 'Location permission was denied. Enter your PIN manually.'
+          : 'Could not find your delivery PIN. Enter it manually.',
       );
     } finally {
       setLocating(false);
@@ -148,15 +151,9 @@ export default function DeliveryCheck({
         check(code);
       }}
     >
-      {currentLocation && locationEnabled && (
-        <div className="pg-location-action">
-          <button type="button" onClick={locate} disabled={busy || locating}>
-            {locating ? 'Finding your location…' : 'Use current location'}
-          </button>
-          <small>Uses Google Maps to suggest your city and delivery PIN.</small>
-        </div>
-      )}
-      <label htmlFor={inputId}>Delivery pincode</label>
+      <label htmlFor={inputId}>
+        {currentLocation ? 'Enter delivery PIN' : 'Delivery pincode'}
+      </label>
       <div>
         <input
           id={inputId}
@@ -169,15 +166,28 @@ export default function DeliveryCheck({
           }}
           disabled={busy || locating}
           inputMode="numeric"
+          autoComplete="postal-code"
           pattern="[0-9]{6}"
           required
-          placeholder="Enter 6-digit pincode"
+          placeholder={currentLocation ? '6-digit PIN' : 'Enter 6-digit pincode'}
         />
         <button type="submit" disabled={busy || locating}>
-          {busy ? 'Checking…' : 'Check'}
+          {busy ? 'Checking…' : currentLocation ? 'Check delivery' : 'Check'}
         </button>
       </div>
-      <p role="status">
+      {currentLocation && locationEnabled && (
+        <div className="pg-location-action">
+          <button type="button" onClick={locate} disabled={busy || locating}>
+            {locating ? 'Finding your location…' : 'Use current location'}
+          </button>
+          <small>Uses Google Maps to suggest your city and delivery PIN.</small>
+        </div>
+      )}
+      <p
+        className={currentLocation ? 'pg-location-result' : undefined}
+        data-available={currentLocation && result?.available ? 'true' : undefined}
+        role="status"
+      >
         {result?.available
           ? `${result.city}: estimated ${new Date(result.earliest).toLocaleDateString('en-IN')}–${new Date(result.latest).toLocaleDateString('en-IN')}. ${result.message}`
           : result?.message || locationMessage}
@@ -198,11 +208,20 @@ export default function DeliveryCheck({
             setOpen((value) => currentLocation || !value);
           }}
         >
-          Deliver to{' '}
-          {currentLocation && savedCity
-            ? `${savedCity} ${savedCode}`
-            : savedCode || 'your location'}{' '}
-          ⌄
+          {currentLocation ? (
+            <>
+              <MarketIcon name="pin" size={19} />
+              <span className="pg-delivery-destination">
+                Deliver to{' '}
+                <strong>
+                  {[savedCity, savedCode].filter(Boolean).join(' ') || 'your location'}
+                </strong>
+              </span>
+              <span className="pg-delivery-chevron" aria-hidden="true" />
+            </>
+          ) : (
+            <>Deliver to {savedCode || 'your location'} ⌄</>
+          )}
         </button>
       ) : (
         <h2>Check delivery</h2>
@@ -213,9 +232,28 @@ export default function DeliveryCheck({
           className="pg-location-sheet"
           aria-labelledby="pg-location-title"
           onClose={() => setOpen(false)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) {
+              const { top, right, bottom, left } =
+                event.currentTarget.getBoundingClientRect();
+              if (
+                event.clientX < left ||
+                event.clientX > right ||
+                event.clientY < top ||
+                event.clientY > bottom
+              ) {
+                event.currentTarget.close();
+              }
+            }
+          }}
         >
           <div className="pg-location-heading">
-            <h2 id="pg-location-title">Delivery location</h2>
+            <div className="pg-location-title">
+              <span>
+                <MarketIcon name="pin" size={22} />
+              </span>
+              <h2 id="pg-location-title">Delivery location</h2>
+            </div>
             <button
               type="button"
               onClick={() => dialog.current.close()}
@@ -225,7 +263,8 @@ export default function DeliveryCheck({
             </button>
           </div>
           {open && (
-            <>
+            <div className="pg-location-content">
+              {deliveryForm}
               {session && addressStatus && <p role="status">{addressStatus}</p>}
               {session && addresses.length > 0 && (
                 <section aria-label="Saved addresses">
@@ -252,8 +291,7 @@ export default function DeliveryCheck({
                   </div>
                 </section>
               )}
-              {deliveryForm}
-            </>
+            </div>
           )}
         </dialog>
       ) : (
