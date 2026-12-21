@@ -7,6 +7,7 @@ import { useResource, useStore } from './store-provider';
 import MarketIcon from './market-icon';
 import SearchSuggestions from './search-suggestions';
 import ProfileMenu from './profile-menu';
+import DeliveryCheck from './delivery-check';
 import { categoryIcon, categoryPhotos, homeCategoryShortcuts } from '@/lib/categories.mjs';
 import { navbarCategories, visibleMenuItems } from '@/lib/category-menu.mjs';
 import CategoryArt from './category-art';
@@ -157,6 +158,9 @@ export default function Header() {
               <span className="pg-lbl">Cart</span>
             </Link>
           </div>
+        </div>
+        <div className="pg-mobile-delivery">
+          <DeliveryCheck key={session?.email || "guest"} compact currentLocation session={session?.email || null} />
         </div>
         <Suspense fallback={<div className="pg-compact-tabs" />}>
           <CompactTabs items={menuItems} />
