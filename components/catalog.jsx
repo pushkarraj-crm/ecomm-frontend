@@ -246,6 +246,32 @@ function Listing({ routeCategory }) {
   for (const key of FILTER_KEYS) if (query.get(key)) feedParams.set(key, query.get(key));
   const categories = useResource('/products/categories/', { public: true });
   const categoryTree = itemsOf(categories.data);
+  const [productCategoryNames, setProductCategoryNames] = useState({});
+
+  function rememberProductCategories(products) {
+    const names = Object.fromEntries(
+      products
+        .filter(
+          (product) =>
+            product.category != null &&
+            typeof product.category_name === 'string' &&
+            product.category_name.trim(),
+        )
+        .map((product) => [product.category, product.category_name.trim()]),
+    );
+    setProductCategoryNames((previous) =>
+      Object.entries(names).some(([id, name]) => previous[id] !== name)
+        ? { ...previous, ...names }
+        : previous,
+    );
+  }
+
+  function categoryName(id) {
+    return (
+      categoryPath(categoryTree, id).at(-1)?.name ||
+      (String(routeCategory?.id) === id ? routeCategory.name : productCategoryNames[id])
+    );
+  }
   const selected = selectedCategoryIds(query);
   const selectedPath = selected.length === 1 ? categoryPath(categoryTree, selected[0]) : [];
   const current = selectedPath.at(-1) || (selected.length ? null : routeCategory);
@@ -302,10 +328,14 @@ function Listing({ routeCategory }) {
     go(next);
     setSheet(null);
   }
-  const chips = appliedFilters(
-    sheetQuery,
-    (id) => categoryPath(categoryTree, id).at(-1)?.name,
-  );
+  const chips = appliedFilters(sheetQuery, categoryName);
+  const selectedNames = new Set(selected.map(categoryName));
+  const resolvedTitle =
+    selectedNames.size === 1 ? selectedNames.values().next().value : null;
+  const categoryTitle =
+    current?.name ||
+    resolvedTitle ||
+    (selected.length > 1 ? 'Selected categories' : selected.length ? 'Selected category' : 'All products');
   const picks = current
     ? current.children?.length
       ? current.children
@@ -313,7 +343,7 @@ function Listing({ routeCategory }) {
     : orderedCategories(categoryTree);
   const title = search
     ? `Results for “${search}”`
-    : current?.name || (selected.length > 1 ? 'Selected categories' : 'All products');
+    : categoryTitle;
   const filters = (
     <ListingFilters query={sheetQuery} categories={categories} onChange={go} />
   );
@@ -344,7 +374,7 @@ function Listing({ routeCategory }) {
           ) : (
             <span>
               <i aria-hidden="true">›</i>
-              <b aria-current="page">{routeCategory?.name || 'All products'}</b>
+              <b aria-current="page">{categoryTitle}</b>
             </span>
           )}
         </nav>
@@ -420,7 +450,12 @@ function Listing({ routeCategory }) {
                 </button>
               </div>
             )}
-            <ProductFeed params={feedParams} onCount={setCount} empty={empty} />
+            <ProductFeed
+              params={feedParams}
+              onCount={setCount}
+              onProducts={rememberProductCategories}
+              empty={empty}
+            />
           </div>
         </div>
       </div>

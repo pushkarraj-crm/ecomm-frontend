@@ -8,6 +8,13 @@ test('appliedFilters labels', () => {
   assert.deepEqual(appliedFilters(q, names).map((f) => f.label),
     ['Cotton Sarees', 'Footwear', 'Under ₹999', '4★ & above', 'Red', 'In stock']);
 });
+test('unresolved categories keep their filter IDs without showing them to shoppers', () => {
+  const query = new URLSearchParams('category_ids=7,10472');
+  assert.deepEqual(appliedFilters(query, names).map(({ value, label }) => [value, label]), [
+    ['7', 'Cotton Sarees'],
+    ['10472', 'Selected category'],
+  ]);
+});
 test('price labels', () => {
   const label = (s) => appliedFilters(new URLSearchParams(s), names)[0].label;
   assert.equal(label('min_price=500'), '₹500 and above');

@@ -4,7 +4,7 @@ import { request, itemsOf } from '@/lib/api.mjs';
 import { nextPageNumber, mergeProducts, excludeProducts } from '@/lib/feed.mjs';
 import { ProductCard } from './catalog';
 
-export default function ProductFeed({ params = '', title, pageSize = 24, empty = null, onCount = null, exclude = null }) {
+export default function ProductFeed({ params = '', title, pageSize = 24, empty = null, onCount = null, onProducts = null, exclude = null }) {
   const key = new URLSearchParams(params.toString()).toString();
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(1); // page to fetch next; null = finished
@@ -16,6 +16,8 @@ export default function ProductFeed({ params = '', title, pageSize = 24, empty =
   const gen = useRef(0);
   const countCb = useRef(onCount);
   countCb.current = onCount;
+  const productsCb = useRef(onProducts);
+  productsCb.current = onProducts;
 
   const load = useCallback(
     async (page, reset) => {
@@ -34,6 +36,7 @@ export default function ProductFeed({ params = '', title, pageSize = 24, empty =
         const data = await request('/products/?' + q, { public: true, signal });
         if (signal.aborted || mine !== gen.current) return;
         const list = itemsOf(data);
+        productsCb.current?.(list);
         setItems((cur) => mergeProducts(reset ? [] : cur, list));
         if (page === 1) countCb.current?.(data?.count ?? list.length);
         setNext(nextPageNumber(data));
