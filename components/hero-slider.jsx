@@ -5,6 +5,7 @@ import { homepageSlides } from '@/lib/home-banner.mjs';
 import { HERO_COLLAGE_ROTATE_MS, collagePage } from '@/lib/home-rows.mjs';
 import { useResource } from './store-provider';
 import { API_BASE } from '@/lib/api.mjs';
+import { productUrl } from '@/lib/product-url.mjs';
 
 // Fire-and-forget counter for seller ads; the server ignores ads that are not live.
 function adBeacon(id, event) {
@@ -18,13 +19,6 @@ function adBeacon(id, event) {
 const TONES = ['navy', 'sun', 'sky', 'teal'];
 const DELAY = 5000;
 
-const pillowSlides = [
-  { id: 'sliding-blue', pillow: 'Blue Baby Sliding Pillow' },
-  { id: 'mustard-yellow', pillow: 'Yellow Baby Mustard Pillow' },
-  { id: 'sliding-pink', pillow: 'Pink Baby Sliding Pillow' },
-  { id: 'pillow-navy', pillow: 'Navy Blue Baby Pillow' },
-];
-
 // `collage`: real product photos for the default "New arrivals" card, 3 at a time,
 // rotating every HERO_COLLAGE_ROTATE_MS.
 export default function HeroSlider({ collage = [], content: providedContent }) {
@@ -32,18 +26,56 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
     public: true,
     enabled: providedContent === undefined,
   });
-  const slides = homepageSlides(
+  const configuredSlides = homepageSlides(
     providedContent === undefined ? content.data : providedContent,
   );
-  slides.unshift(...pillowSlides);
+  const featuredByCategory = new Map();
+  for (const { product, image } of collage) {
+    const category = product.category_name?.trim();
+    const categoryKey = category?.toLowerCase();
+    if (!categoryKey || !product.name || featuredByCategory.has(categoryKey)) continue;
+    featuredByCategory.set(categoryKey, {
+      id: `featured-${product.id}`,
+      eyebrow: category,
+      title: product.name,
+      image,
+      button_link: productUrl(product),
+      button_text: 'Shop now',
+      featuredProduct: true,
+    });
+    if (featuredByCategory.size === 6) break;
+  }
+  const slides = [...featuredByCategory.values(), ...configuredSlides];
   const track = useRef(null);
   const [index, setIndex] = useState(0);
   const [hold, setHold] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(true);
   const [collageAt, setCollageAt] = useState(0);
+  const [visibleCards, setVisibleCards] = useState(1);
   const seenAds = useRef(new Set());
-  const running = !hold && !hidden && !reducedMotion && slides.length > 1;
+  const lastStart = Math.max(0, slides.length - visibleCards);
+  const pageStarts = Array.from(
+    { length: Math.ceil(lastStart / visibleCards) + 1 },
+    (_, page) => Math.min(lastStart, page * visibleCards),
+  );
+  const activePage = pageStarts.reduce((nearest, start) =>
+    Math.abs(start - index) < Math.abs(nearest - index) ? start : nearest, 0);
+  const nextPage = pageStarts.find((start) => start > activePage) ?? 0;
+  const running = !hold && !hidden && !reducedMotion && pageStarts.length > 1;
+
+  useEffect(() => {
+    const desktop = window.matchMedia('(min-width: 1100px)');
+    const tablet = window.matchMedia('(min-width: 680px)');
+    const update = () => setVisibleCards(desktop.matches ? 3 : tablet.matches ? 2 : 1);
+    update();
+    desktop.addEventListener('change', update);
+    tablet.addEventListener('change', update);
+    return () => {
+      desktop.removeEventListener('change', update);
+      tablet.removeEventListener('change', update);
+    };
+  }, []);
 
   useEffect(() => {
     const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -68,19 +100,13 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
     const el = track.current;
     const card = el?.children[(i + slides.length) % slides.length];
     if (card)
-      el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: 'smooth' });
+      el.scrollTo({ left: card.offsetLeft - el.offsetLeft, behavior: reducedMotion ? 'instant' : 'smooth' });
   }
-  // Auto-advance one card; wrap to the start once the last card is in view.
   useEffect(() => {
     if (!running) return;
-    const timer = setTimeout(() => {
-      const el = track.current;
-      if (!el) return;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 8;
-      scrollToCard(atEnd ? 0 : index + 1);
-    }, DELAY);
+    const timer = setTimeout(() => scrollToCard(nextPage), DELAY);
     return () => clearTimeout(timer);
-  }, [running, index, slides.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [running, index, nextPage, slides.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Active card = the one nearest the left edge; also counts sponsored impressions.
   useEffect(() => {
@@ -129,23 +155,6 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
       <div className="pg-bn-track" ref={track}>
         {slides.map((slide, i) => {
           const label = `${i + 1} of ${slides.length}`;
-          if (slide.pillow)
-            return (
-              <Link
-                key={slide.id}
-                href="/shop/?category_ids=10472,12228"
-                className="pg-bn-card pg-pillow-banner"
-                aria-label={label + ', shop ' + slide.pillow}
-              >
-                <img
-                  src={'/banners/' + slide.id + '.png'}
-                  alt={slide.pillow}
-                  width="2352"
-                  height="448"
-                  loading={i === 0 ? 'eager' : 'lazy'}
-                />
-              </Link>
-            );
           if (slide.sponsored)
             return (
               <div
@@ -183,7 +192,7 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
             <Link
               key={slide.id ?? i}
               href={slide.button_link}
-              className={`pg-bn-card tone-${TONES[i % TONES.length]}`}
+              className={`pg-bn-card tone-${TONES[i % TONES.length]}${slide.featuredProduct ? ' pg-bn-product' : ''}`}
               role="group"
               aria-roledescription="slide"
               aria-label={`${label}: ${slide.title.replace(/\n/g, ' ')}`}
@@ -222,15 +231,15 @@ export default function HeroSlider({ collage = [], content: providedContent }) {
           );
         })}
       </div>
-      {slides.length > 1 && (
+      {pageStarts.length > 1 && (
         <div className="pg-bn-dots">
-          {slides.map((item, i) => (
+          {pageStarts.map((start, i) => (
             <button
-              key={item.id ?? i}
+              key={start}
               type="button"
-              aria-label={`Show banner ${i + 1}`}
-              aria-current={index === i ? 'true' : undefined}
-              onClick={() => scrollToCard(i)}
+              aria-label={`Show banner page ${i + 1}`}
+              aria-current={activePage === start ? 'true' : undefined}
+              onClick={() => scrollToCard(start)}
             />
           ))}
         </div>

@@ -2855,27 +2855,26 @@ section.pg-ck.container {
 }
 
 /* ===== Home ===== */
-/* Flipkart-style banner row: wide rounded cards, ~2 in view on desktop, 1 + peek on phone */
+/* Homepage banner carousel */
 .pg-bn { position: relative; width: 100%; margin: 0 0 3px; }
 .pg-bn-track {
+  --banner-gap: 12px;
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 100%;
-  /* Match the 2352 × 448 artwork on smaller screens. */
-  grid-template-rows: min(200px, calc(100vw * 4 / 21));
-  gap: 16px;
+  grid-template-rows: clamp(136px, 35vw, 200px);
+  gap: var(--banner-gap);
   overflow-x: auto;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
 .pg-bn-track::-webkit-scrollbar { display: none; }
-.pg-bn .pg-pillow-banner { display: block; border-radius: 0; background: #fff; }
-.pg-pillow-banner img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: fill;
+@media (min-width: 680px) {
+  .pg-bn-track { grid-auto-columns: calc((100% - var(--banner-gap)) / 2); }
+}
+@media (min-width: 1100px) {
+  .pg-bn-track { grid-auto-columns: calc((100% - 2 * var(--banner-gap)) / 3); }
 }
 .pg-bn-card { position: relative; scroll-snap-align: start; height: 100%; min-width: 0; border-radius: 18px; overflow: hidden; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; text-decoration: none; color: #fff; box-shadow: 0 6px 18px #0b1d4a1f; }
 .pg-bn-card:focus-visible { outline: 3px solid var(--pg-blue); outline-offset: 2px; }
@@ -2899,18 +2898,43 @@ section.pg-ck.container {
 .pg-bn-card.tone-sun .pg-bn-copy small, .pg-bn-card.tone-sky .pg-bn-copy small { background: #0b1d4a14; border-color: #0b1d4a2e; }
 .pg-bn-card.tone-sun .pg-bn-copy em { background: #0b1d4a; color: #fff; }
 .pg-bn-card.tone-sky .pg-bn-copy em { background: var(--pg-blue); color: #fff; }
+.pg-bn-product { grid-template-columns: 1.25fr 1fr; }
+.pg-bn-product .pg-bn-copy { padding: 12px 0 12px clamp(12px, 1.5vw, 24px); }
+.pg-bn-product .pg-bn-copy small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pg-bn-product .pg-bn-copy strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: clamp(17px, 1.7vw, 27px);
+}
+.pg-bn-product .pg-bn-art {
+  width: 86%;
+  height: 78%;
+  min-height: 0;
+  object-fit: contain;
+  padding: 5px;
+  border-radius: 12px;
+  background: #fff;
+  transform: none;
+}
 /* seller ads: the seller's own full banner image, always tagged */
 .pg-bn-ad { display: block; background: #1b1d29; }
 .pg-bn-ad a, .pg-bn-ad img { display: block; width: 100%; height: 100%; }
 .pg-bn-ad img { object-fit: cover; }
 .pg-bn-ad a:focus-visible { outline: 3px solid var(--pg-blue); outline-offset: -3px; }
 .pg-bn-adtag { position: absolute; right: 12px; bottom: 12px; padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; color: #fff; background: #0009; pointer-events: none; }
-.pg-bn-dots { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
+.pg-bn-dots { display: flex; justify-content: center; gap: 2px; }
 .pg-bn-dots button { width: 22px; height: 18px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
 .pg-bn-dots button::before { content: ''; position: absolute; top: 6px; left: 7px; width: 7px; height: 7px; border-radius: 9px; background: var(--pg-muted); opacity: 0.45; transition: width 0.3s, left 0.3s; }
 .pg-bn-dots button[aria-current='true']::before { left: 0; width: 22px; background: var(--pg-blue); opacity: 1; }
 @media (max-width: 900px) {
-  .pg-bn-track { gap: 10px; }
+  .pg-bn-track { --banner-gap: 10px; }
   .pg-bn-card { border-radius: 14px; }
   .pg-bn-copy { gap: 4px; padding: 14px 0 14px 16px; }
   .pg-bn-copy > span { display: none; }
