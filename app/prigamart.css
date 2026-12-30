@@ -2974,6 +2974,7 @@ html .storefront-category-slider .store-scroll-arrow {
 @container deals (min-width: 590px) { .pg-deal .pg-row-scroll { --row-n: 3; } }
 @container deals (min-width: 820px) { .pg-deal .pg-row-scroll { --row-n: 4; } }
 @container deals (min-width: 1080px) { .pg-deal .pg-row-scroll { --row-n: 5; } }
+@container deals (min-width: 1160px) { .pg-deal .pg-row-scroll { --row-n: 6; } }
 @container deals (max-width: 279px) { .pg-deal .pg-row-scroll { --row-n: 1; } }
 .store-product { container: product-card / inline-size; }
 @container product-card (max-width: 190px) {
