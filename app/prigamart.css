@@ -756,16 +756,16 @@ html .market-product-grid,
 html .market-catalog-layout .market-product-grid,
 html .pg-similar-row {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 16px;
   overflow: visible;
 }
 html .pg-similar-row > * {
   flex: none;
 }
-/* listing has a sidebar: up to 5 columns, fewer when a card would drop under 180px */
+/* Listing has a sidebar. Fit up to six columns while keeping cards at least 180px wide. */
 html .pg-listing .pg-feed-grid {
-  grid-template-columns: repeat(auto-fill, minmax(max(180px, (100% - 64px) / 5), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(180px, (100% - 80px) / 6), 1fr));
 }
 @media (max-width: 1199px) {
   html .storefront-product-grid,
@@ -2952,8 +2952,8 @@ html .storefront-category-slider .store-scroll-arrow {
 .pg-timer div { min-width: 56px; padding: 8px 10px; border-radius: 10px; text-align: center; background: var(--pg-surface); color: var(--pg-text); box-shadow: 0 4px 10px #0001; }
 .pg-timer b { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .pg-timer small { font-size: 9px; font-weight: 600; color: var(--pg-muted); }
-/* product sliders (deals, popular, featured): exactly N whole cards in view (5 desktop, 4/3 tablet, 2 phone) */
-.pg-row-scroll { --row-n: 5; --row-gap: 14px; }
+/* Product sliders show six whole cards on desktop and fewer on smaller screens. */
+.pg-row-scroll { --row-n: 6; --row-gap: 14px; }
 .pg-deal .pg-row-scroll { margin-top: var(--store-heading-gap); }
 .pg-row-scroll::before, .pg-row-scroll::after { display: none; }
 .pg-row-scroll .pg-row-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - (var(--row-n) - 1) * var(--row-gap)) / var(--row-n)); gap: var(--row-gap); padding: 2px 0 6px; scroll-snap-type: x mandatory; }
