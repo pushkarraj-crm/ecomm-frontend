@@ -27,7 +27,43 @@ import {
 import { cardChoice } from '@/lib/card-variants.mjs';
 import { useAddToCart } from './add-to-cart';
 import { observeView } from '@/lib/product-stats.mjs';
-export function ProductCard({ product }) {
+function ProductPhoto({ image, preview, name }) {
+  const [hovered, setHovered] = useState(false);
+  const [previewReady, setPreviewReady] = useState(false);
+
+  function startPreview(event) {
+    if (preview && event.pointerType === 'mouse') setHovered(true);
+  }
+
+  function stopPreview() {
+    setHovered(false);
+    setPreviewReady(false);
+  }
+
+  return (
+    <span
+      className="store-product-photo"
+      onPointerEnter={preview ? startPreview : undefined}
+      onPointerLeave={preview ? stopPreview : undefined}
+      onPointerCancel={preview ? stopPreview : undefined}
+    >
+      <img src={image} alt={name} loading="lazy" decoding="async" width="340" height="340" />
+      {hovered && (
+        <img
+          className={`store-product-preview${previewReady ? ' is-ready' : ''}`}
+          src={preview}
+          alt=""
+          aria-hidden="true"
+          width="340"
+          height="340"
+          onLoad={() => setPreviewReady(true)}
+        />
+      )}
+    </span>
+  );
+}
+
+export function ProductCard({ product, homeImagePreview = false }) {
   const { wishlist, toggleWish } = useStore();
   const { addToCart, busy } = useAddToCart();
   // buyNow flag of the action waiting for a variant choice; null = chooser closed
@@ -37,7 +73,7 @@ export function ProductCard({ product }) {
     if (choice.kind === 'single') addToCart({ product, variant: choice.variant, buyNow });
     else if (choice.kind === 'choose') setPending(buyNow);
   }
-  const image = productImages(product)[0];
+  const [image, secondImage] = productImages(product);
   const price = lowestPrice(product),
     saved = wishlist.includes(String(product.id));
   const url = productUrl(product);
@@ -57,7 +93,9 @@ export function ProductCard({ product }) {
     <article ref={card} className={`store-product${pending != null ? ' is-choosing' : ''}`}>
       <div className="store-product-media">
         <Link href={url} aria-label={`View ${product.name}`}>
-          {image ? (
+          {image && homeImagePreview ? (
+            <ProductPhoto key={image} image={image} preview={secondImage} name={product.name} />
+          ) : image ? (
             <img
               src={image}
               alt={product.name}

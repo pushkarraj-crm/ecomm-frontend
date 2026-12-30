@@ -601,6 +601,31 @@ html .storefront-section:empty {
 .store-product:hover .store-product-media img {
   transform: scale(1.06);
 }
+.pg-home .store-product-photo {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pg-home .store-product .store-product-photo img {
+  object-fit: contain;
+  transform: none;
+  transition: none;
+}
+.pg-home .store-product-preview {
+  position: absolute;
+  inset: 0;
+  background: var(--pg-blue-soft-2);
+  visibility: hidden;
+  pointer-events: none;
+}
+.pg-home .store-product-preview.is-ready {
+  animation: home-product-preview 1.5s step-end;
+}
+@keyframes home-product-preview {
+  from { visibility: visible; }
+  to { visibility: hidden; }
+}
 .store-product-off {
   position: absolute;
   left: 12px;

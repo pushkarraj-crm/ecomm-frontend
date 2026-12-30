@@ -4,7 +4,7 @@ import { request, itemsOf } from '@/lib/api.mjs';
 import { nextPageNumber, mergeProducts, excludeProducts } from '@/lib/feed.mjs';
 import { ProductCard } from './catalog';
 
-export default function ProductFeed({ params = '', title, pageSize = 24, empty = null, onCount = null, onProducts = null, exclude = null }) {
+export default function ProductFeed({ params = '', title, pageSize = 24, empty = null, onCount = null, onProducts = null, exclude = null, homeImagePreview = false }) {
   const key = new URLSearchParams(params.toString()).toString();
   const [items, setItems] = useState([]);
   const [next, setNext] = useState(1); // page to fetch next; null = finished
@@ -89,7 +89,7 @@ export default function ProductFeed({ params = '', title, pageSize = 24, empty =
       {!loading && !error && !next && shown.length === 0 && empty}
       <div className="pg-feed-grid">
         {shown.map((p) => (
-          <ProductCard key={p.id} product={p} />
+          <ProductCard key={p.id} product={p} homeImagePreview={homeImagePreview} />
         ))}
         {loading &&
           Array.from({ length: 8 }, (_, i) => (

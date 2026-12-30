@@ -69,7 +69,7 @@ function ProductRow({ id, title, href, products }) {
         trackClassName="pg-row-track"
       >
         {products.map((product) => (
-          <ProductCard key={product.id} product={product} />
+          <ProductCard key={product.id} product={product} homeImagePreview />
         ))}
       </HorizontalScroll>
     </section>
@@ -227,7 +227,7 @@ export default function MarketHome() {
               trackClassName="pg-row-track"
             >
               {deals.map((product) => (
-                <ProductCard key={product.id} product={product} />
+                <ProductCard key={product.id} product={product} homeImagePreview />
               ))}
             </HorizontalScroll>
           </div>
@@ -249,7 +249,7 @@ export default function MarketHome() {
           </div>
           <div className="storefront-product-grid">
             {arrivals.map((product) => (
-              <ProductCard key={product.id} product={product} />
+              <ProductCard key={product.id} product={product} homeImagePreview />
             ))}
           </div>
         </section>
@@ -278,7 +278,7 @@ export default function MarketHome() {
       </section>
       <section className="storefront-section storefront-container" ref={popularSection}>
         {showPopular ? (
-          <ProductFeed title="Popular products" params="sort=popular" />
+          <ProductFeed title="Popular products" params="sort=popular" homeImagePreview />
         ) : (
           <h2 className="pg-feed-title">Popular products</h2>
         )}
