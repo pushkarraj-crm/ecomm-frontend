@@ -254,17 +254,12 @@ function Details({ order, reload }) {
           {recipient && <p>{recipient}</p>}
         </details>}
         <details className={styles.card} open>
-          <summary>Price details</summary>
+          <summary>Payment summary</summary>
           <dl>
-            {order.listing_price != null && <div><dt>Listing price</dt><dd>{money(order.listing_price)}</dd></div>}
-            {order.total_fees != null && <div><dt>Total fees</dt><dd>{money(order.total_fees)}</dd></div>}
-            {order.subtotal != null && <div><dt>Subtotal</dt><dd>{money(order.subtotal)}</dd></div>}
             {order.discount_amount > 0 && <div><dt>Discount {order.coupon_code}</dt><dd>−{money(order.discount_amount)}</dd></div>}
-            {order.shipping_charge != null && <div><dt>Delivery</dt><dd>{money(order.shipping_charge)}</dd></div>}
             <div><dt>Order total</dt><dd>{order.total_amount == null ? '—' : money(order.total_amount)}</dd></div>
           </dl>
           <p>{orderPaymentLabel(order)}</p>
-          {order.discount_amount > 0 && <p className="pg-green">You saved {money(order.discount_amount)}</p>}
         </details>
         <Link className={styles.help} href="/return-policy/">Return policy →</Link>
       </aside>

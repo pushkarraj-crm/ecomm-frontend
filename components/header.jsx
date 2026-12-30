@@ -106,7 +106,7 @@ export default function Header() {
     <>
       <div className="pg-util">
         <div>
-          <span>🚚 Free delivery</span>
+          <span>🚚 Delivery included</span>
           {codEnabled && <span>💵 Cash on Delivery</span>}
         </div>
         <nav aria-label="Quick links">

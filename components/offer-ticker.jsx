@@ -4,7 +4,7 @@ import { useStore } from './store-provider';
 
 const COD_OFFER = '💵 Cash on Delivery available';
 export const offers = [
-  '🚚 Free delivery on every order',
+  '🚚 Delivery included in the price',
   COD_OFFER,
   '↩ Easy returns on eligible items',
 ];

@@ -288,7 +288,7 @@ export default function Product({ productId }) {
                   </>
                 )}
               </div>
-              <div className="pg-ptax">Inclusive of all taxes · Free delivery</div>
+              <div className="pg-ptax">Inclusive of taxes and delivery</div>
               {Number(variant?.prepaid_discount) > 0 && (
                 <span className="pg-prepaid">
                   Extra {money(variant.prepaid_discount)} off on online payment

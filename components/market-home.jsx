@@ -80,7 +80,7 @@ const FEATURED_ROWS = 2;
 const FEATURED_MIN_PRODUCTS = 4;
 
 const OFFERS = [
-  ['Free delivery', 'On every order, no minimum'],
+  ['Delivery included', 'In the price shown'],
   ['Cash on Delivery', 'Pay when it arrives'],
   ['Easy returns', 'Check each product’s return eligibility'],
 ];
