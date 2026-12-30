@@ -9,7 +9,7 @@ import SearchSuggestions from './search-suggestions';
 import ProfileMenu from './profile-menu';
 import DeliveryCheck from './delivery-check';
 import { categoryIcon, categoryPhotos, homeCategoryShortcuts } from '@/lib/categories.mjs';
-import { navbarCategories, visibleMenuItems } from '@/lib/category-menu.mjs';
+import { homepageCategoryGroups, navbarCategories, visibleMenuItems } from '@/lib/category-menu.mjs';
 import CategoryArt from './category-art';
 import HorizontalScroll from './horizontal-scroll';
 import { Loading, ErrorState } from './ui';
@@ -41,11 +41,20 @@ function CompactTabs({ items }) {
   }, [active, items.length]);
   return (
     <nav ref={row} className="pg-compact-tabs" aria-label="Shop by category">
-      {tabs.map(({ href, name }) => (
-        <Link key={href} href={href} aria-current={href === active ? 'page' : undefined}>
-          {name}
-        </Link>
-      ))}
+      {tabs.map(({ href, name, symbol }) => {
+        const tv = name === 'TVs & Large Appliances';
+        const gaming = name === 'Gaming';
+        return (
+          <Link key={href} href={href} title={name} aria-current={href === active ? 'page' : undefined}>
+            {(symbol || tv || gaming) && (
+              <span className="pg-tab-symbol" aria-hidden="true">
+                {symbol || (tv ? '📺' : '🎮')}
+              </span>
+            )}
+            {name}
+          </Link>
+        );
+      })}
     </nav>
   );
 }
@@ -94,7 +103,11 @@ export default function Header() {
   const content = useResource('/products/store-content/', { public: true });
   const catalog = itemsOf(products.data);
   const topCategories = navbarCategories(list);
-  const menuItems = [...topCategories, ...visibleMenuItems(homeCategoryShortcuts(catalog))];
+  const menuItems = [
+    ...topCategories,
+    ...homepageCategoryGroups(list),
+    ...visibleMenuItems(homeCategoryShortcuts(catalog)),
+  ].filter((item, index, items) => items.findIndex(({ href }) => href === item.href) === index);
   const known = categoryPhotos(topCategories, catalog);
   const highlightPhotos = Object.fromEntries(
     (content.data?.category_highlights || []).map((category) => [
@@ -190,7 +203,9 @@ export default function Header() {
                     title={category.name}
                   >
                     <span className="pg-cat-pic">
-                      {photo ? (
+                      {category.symbol ? (
+                        <span className="pg-cat-symbol" aria-hidden="true">{category.symbol}</span>
+                      ) : photo ? (
                         <img
                           src={photo}
                           alt=""

@@ -2981,6 +2981,16 @@ html .storefront-category { flex: 0 0 calc(var(--category-icon) + 26px); min-wid
 }
 .pg-cat-pic img,
 html .storefront-category .pg-cat-pic svg { width: 100%; height: 100%; object-fit: contain; }
+.pg-cat-symbol {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border-radius: 30%;
+  background: var(--pg-blue-soft-2);
+  font-size: calc(var(--category-icon) * 0.62);
+  line-height: 1;
+}
 html .storefront-category strong { display: block; max-width: 100%; font-size: 11px; font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html .storefront-category-slider .store-scroll-arrow {
   top: calc(2px + var(--category-icon) / 2);
@@ -3496,6 +3506,7 @@ html[data-theme='dark'] .pg-acct-delete {
     font-weight: 500;
   }
   .pg-compact-tabs a:focus-visible { outline-offset: 2px; }
+  .pg-tab-symbol { margin-inline-end: 5px; }
   .pg-compact-tabs a[aria-current] {
     color: white;
     background: var(--pg-blue);

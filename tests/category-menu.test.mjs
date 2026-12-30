@@ -1,6 +1,24 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { categoryMenuColumns, fitCount, navbarCategories } from '../lib/category-menu.mjs';
+import { categoryMenuColumns, fitCount, homepageCategoryGroups, navbarCategories } from '../lib/category-menu.mjs';
+
+test('homepage shortcuts target real branches and skip existing top-level categories', () => {
+  const categories = [
+    { id: 1, name: 'Accessories', children: [
+      { id: 4, name: 'Mobiles & Accessories', slug: 'mobiles-accessories' },
+      { id: 5, name: 'Computer Accessories' },
+      { id: 6, name: 'Electronics & Accessories' },
+    ] },
+    { id: 2, name: 'Books' },
+    { id: 3, name: 'Stationery & Office', children: [{ id: 7, name: 'Books' }] },
+  ];
+  const groups = homepageCategoryGroups(categories);
+  assert.deepEqual(groups.map(({ name, href }) => [name, href]), [
+    ['Mobiles & Tablets', '/category/mobiles-accessories/'],
+    ['Computers & Electronics', '/shop/?category_ids=5,6'],
+  ]);
+  assert.equal(new Set(groups.map(({ symbol }) => symbol)).size, groups.length);
+});
 
 test('hide Sexual Health Capsules only in navigation at every level', () => {
   const hidden = { id: 9622, name: 'Sexual Health Capsules' };

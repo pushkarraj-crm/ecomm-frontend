@@ -1,5 +1,6 @@
 import { categoryIllustration } from '@/lib/categories.mjs';
 const artwork = {
+  gaming: 'M28 35h44c10 0 16 8 18 19l3 15c2 13-10 16-17 8L65 66H35L24 77c-7 8-19 5-17-8l3-15c2-11 8-19 18-19Z M24 53h16 M32 45v16 M64 48h1 M74 58h1',
   ethnic:
     'M37 19h26l7 24 8 39H22l8-39Z M38 19c0 16 24 16 24 0 M63 22 30 65 M32 75h36 M30 43l-9 8-7-15 23-17 M70 43l9 8 7-15-23-17',
   dress: 'M37 17h9v13h8V17h9v22l-6 9 20 34H23l20-34-6-9Z M43 48h14 M34 69h32',
