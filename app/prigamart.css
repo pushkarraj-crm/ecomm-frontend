@@ -1670,7 +1670,7 @@ html[data-theme='dark'] .pg-save {
 .pg-seller-sheet-ratings p { margin: 3px 0 0; color: var(--store-muted); font-size: 13px; }
 .pg-seller-metrics {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(85px, 1fr));
   gap: 5px;
   margin: 16px 0;
   padding: 12px 6px;

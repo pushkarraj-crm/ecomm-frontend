@@ -15,9 +15,18 @@ export default function ProductSeller({ product, onClose }) {
     `/products/${encodeURIComponent(product.id)}/seller-summary/`,
     { public: true },
   );
+  const useCatalog = error?.status === 404;
+  const catalog = useResource(
+    useCatalog ? `/products/?seller=${encodeURIComponent(seller.id)}&page=1&page_size=1` : null,
+    { public: true },
+  );
   const shop = `/shop/?seller=${encodeURIComponent(seller.id)}`;
   const rating = data?.review_count > 0 ? Number(data.rating).toFixed(1) : null;
   const since = data?.joined_on ? monthYear.format(new Date(data.joined_on)) : null;
+  const listingCount = data?.active_listings ?? catalog.data?.count;
+  const productRating = Number(product.review_count) > 0 && product.average_rating != null
+    ? Number(product.average_rating).toFixed(1)
+    : null;
   return (
     <Sheet className="pg-seller-sheet" title="Seller information" onClose={onClose}>
       <header className="pg-seller-sheet-identity">
@@ -28,22 +37,27 @@ export default function ProductSeller({ product, onClose }) {
         </div>
       </header>
       {loading && <p role="status">Loading seller details…</p>}
-      {error && (
+      {error && !useCatalog && (
         <div className="pg-seller-sheet-error" role="status">
           <p>Seller stats are temporarily unavailable.</p>
           <button type="button" onClick={reload}>Try again</button>
         </div>
       )}
-      {data && (
+      {(data || useCatalog) && (
         <>
           <dl className="pg-seller-metrics">
-            <div><dt>Seller rating</dt><dd>{rating ? `${rating} ★` : '—'}</dd></div>
-            <div><dt>Items delivered</dt><dd>{count.format(data.delivered_units)}</dd></div>
-            <div><dt>Active listings</dt><dd>{count.format(data.active_listings)}</dd></div>
+            {data && <div><dt>Seller rating</dt><dd>{rating ? `${rating} ★` : '—'}</dd></div>}
+            {data && <div><dt>Items delivered</dt><dd>{count.format(data.delivered_units)}</dd></div>}
+            {listingCount != null && <div><dt>Active listings</dt><dd>{count.format(listingCount)}</dd></div>}
+            {useCatalog && <div><dt>This product</dt><dd>{productRating ? `${productRating} ★` : '—'}</dd></div>}
           </dl>
           <section className="pg-seller-sheet-ratings" aria-label="Ratings">
-            <h3>Product ratings</h3>
-            <p>{rating ? `Average across ${count.format(data.review_count)} product ratings` : 'No product ratings yet'}</p>
+            <h3>{useCatalog ? 'Ratings for this product' : 'Product ratings'}</h3>
+            <p>{data && rating
+              ? `Average across ${count.format(data.review_count)} product ratings`
+              : useCatalog && productRating
+                ? `${count.format(product.review_count)} ratings`
+                : 'No product ratings yet'}</p>
           </section>
         </>
       )}
