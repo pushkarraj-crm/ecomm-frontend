@@ -17,6 +17,7 @@ import { trackClick } from '@/lib/product-stats.mjs';
 import ProductFeed from './product-feed';
 import { ProductDetails } from './product-parts';
 import MarketIcon from './market-icon';
+import ProductSeller from './product-seller';
 import { Empty, ErrorState, Loading } from './ui';
 export default function Product({ productId }) {
   const query = useSearchParams(),
@@ -39,6 +40,7 @@ export default function Product({ productId }) {
     [quantity, setQuantity] = useState(1),
     [photo, setPhoto] = useState(0),
     [busy, setBusy] = useState(false),
+    [sellerPanel, setSellerPanel] = useState(null),
     [shareUrl, setShareUrl] = useState('');
   const zoom = useRef(null);
   const tracked = useRef(null);
@@ -275,7 +277,8 @@ export default function Product({ productId }) {
             </a>
             {p.seller?.store_name && (
               <p className="pg-sold-by">
-                Sold by:- <Link href={`/shop/?seller=${p.seller.id}`}>{p.seller.store_name}</Link>
+                Sold by:- <button type="button" aria-haspopup="dialog"
+                  onClick={() => setSellerPanel(p.id)}>{p.seller.store_name}</button>
               </p>
             )}
             <div className="pg-pricebox">
@@ -442,6 +445,9 @@ export default function Product({ productId }) {
           review={review}
           busy={busy || adding}
         />
+        {p.seller && sellerPanel === p.id && (
+          <ProductSeller product={p} onClose={() => setSellerPanel(null)} />
+        )}
         {others.length > 0 && (
           <section className="pg-similar">
             <div className="market-section-heading">
