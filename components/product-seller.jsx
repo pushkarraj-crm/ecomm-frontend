@@ -69,7 +69,7 @@ export default function ProductSeller({ product, onClose }) {
         </>
       )}
       <div className="pg-seller-sheet-actions">
-        <Link className="pg-btn-primary" href={shop}>Visit seller shop</Link>
+        <Link className="pg-btn-primary" href={shop}>View Digital Shop</Link>
         {product.category && (
           <Link className="pg-btn-outline" href={categoryUrl({ id: product.category, slug: product.category_slug })}>
             Browse this category

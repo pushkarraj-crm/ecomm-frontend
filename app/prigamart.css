@@ -1641,7 +1641,8 @@ html[data-theme='dark'] .pg-save {
   text-decoration: none;
 }
 .pg-rating-empty { font-size: 16px; line-height: 1; }
-.pg-sold-by { margin: 5px 0 0; font-size: 12px; color: var(--store-muted); }
+.pg-sold-by { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 5px 0 0; font-size: 12px; color: var(--store-muted); }
+.pg-sold-by .pg-shop-link { padding: 7px 12px; border-radius: 18px; background: var(--pg-blue); color: white; font-weight: 600; }
 .pg-sold-by button {
   border: 0;
   padding: 3px 0 3px 3px;

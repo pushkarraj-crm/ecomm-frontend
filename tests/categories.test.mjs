@@ -1,12 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  catalogLocation,
   categoryPath,
   categoryIcon,
   homeCategoryShortcuts,
   orderedCategories,
   matchesCategory,
 } from '../lib/categories.mjs';
+test('shop category filters stay in the seller shop', () => {
+  const query = new URLSearchParams('seller=12&category=9');
+  assert.equal(catalogLocation([{ id: 9, slug: 'toys' }], query), '/shop/?seller=12&category=9');
+});
+
 const roots = [
   { id: 8, name: 'Custom category', children: [] },
   { id: 2, name: 'Sports', children: [] },

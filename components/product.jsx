@@ -277,8 +277,9 @@ export default function Product({ productId }) {
             </a>
             {p.seller?.store_name && (
               <p className="pg-sold-by">
-                Sold by:- <button type="button" aria-haspopup="dialog"
-                  onClick={() => setSellerPanel(p.id)}>{p.seller.store_name}</button>
+                <span>Sold by:- <button type="button" aria-haspopup="dialog"
+                  onClick={() => setSellerPanel(p.id)}>{p.seller.store_name}</button></span>
+                {p.seller.id && <Link className="pg-shop-link" href={`/shop/?seller=${encodeURIComponent(p.seller.id)}`}>View Digital Shop</Link>}
               </p>
             )}
             <div className="pg-pricebox">

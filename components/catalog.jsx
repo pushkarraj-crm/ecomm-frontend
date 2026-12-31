@@ -13,6 +13,7 @@ import {
   request,
 } from '@/lib/api.mjs';
 import { useResource, useStore } from './store-provider';
+import DigitalShop from './digital-shop';
 import { Empty, ErrorState, Loading } from './ui';
 import MarketIcon from './market-icon';
 import ProductFeed from './product-feed';
@@ -266,9 +267,12 @@ function Listing({ routeCategory }) {
     return () => mq.removeEventListener('change', sync);
   }, []);
   const query = new URLSearchParams(searchParams);
+  const sellerId = query.get('seller');
+  const shopTab = sellerId && ['about', 'ratings'].includes(query.get('view')) ? query.get('view') : 'products';
   if (routeCategory && !query.has('category') && !query.has('category_ids'))
     query.set('category', String(routeCategory.id));
-  const sort = SORTS.some((s) => s.value === query.get('sort')) ? query.get('sort') : RELEVANCE,
+  const sorts = sellerId ? [...SORTS, { value: 'popular', label: 'Popular' }, { value: 'top_rated', label: 'Top rated' }] : SORTS;
+  const sort = sorts.some((s) => s.value === query.get('sort')) ? query.get('sort') : RELEVANCE,
     search = query.get('search') || '';
   const feedParams = new URLSearchParams(sort ? { sort } : {});
   if (search.trim()) feedParams.set('search', search.trim().slice(0, 100));
@@ -345,6 +349,7 @@ function Listing({ routeCategory }) {
   const sheetQuery = hold && draft != null ? new URLSearchParams(draft) : query;
   function clearAll() {
     const next = new URLSearchParams();
+    if (sellerId) next.set('seller', sellerId);
     if (search) next.set('search', search);
     if (query.get('sort')) next.set('sort', query.get('sort'));
     go(next);
@@ -384,6 +389,7 @@ function Listing({ routeCategory }) {
       </button>
     </div>
   );
+  if (sellerId !== null && !/^[1-9]\d{0,17}$/.test(sellerId)) return <p className="pg-empty">Invalid shop link</p>;
   return (
     <section className="market-catalog pg-listing">
       <div className="container">
@@ -403,11 +409,12 @@ function Listing({ routeCategory }) {
           ) : (
             <span>
               <i aria-hidden="true">›</i>
-              <b aria-current="page">{categoryTitle}</b>
+              <b aria-current="page">{sellerId ? 'Digital Shop' : categoryTitle}</b>
             </span>
           )}
         </nav>
-        <div className="pg-plp">
+        {sellerId && <DigitalShop key={sellerId} sellerId={sellerId} tab={shopTab} />}
+        {shopTab === 'products' && <div className="pg-plp">
           {!phone && (
             <aside className="pg-filters" aria-label="Filters">
               <div className="pg-fhead">
@@ -430,7 +437,7 @@ function Listing({ routeCategory }) {
                 </small>
               )}
             </h1>
-            {picks.length > 0 && (
+            {!sellerId && picks.length > 0 && (
               <div className="pg-bubbles">
                 {picks.map((c) => (
                   <Link key={c.id} href={categoryUrl(c)} className="pg-chip">
@@ -441,7 +448,7 @@ function Listing({ routeCategory }) {
             )}
             <div className="pg-sortbar" role="group" aria-label="Sort products">
               <b>Sort by</b>
-              {SORTS.map((s) => (
+              {sorts.map((s) => (
                 <button
                   key={s.value}
                   type="button"
@@ -486,11 +493,11 @@ function Listing({ routeCategory }) {
               empty={empty}
             />
           </div>
-        </div>
+        </div>}
       </div>
       {phone && sheet === 'sort' && (
         <Sheet title="Sort by" onClose={() => setSheet(null)}>
-          {SORTS.map((s) => (
+          {sorts.map((s) => (
             <label key={s.value} className="pg-rad">
               <input
                 type="radio"

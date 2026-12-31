@@ -1,0 +1,61 @@
+.shop {
+  margin: 0 0 16px;
+  border: 1px solid #dae5f5;
+  border-radius: 20px;
+  background: white;
+  overflow: hidden;
+  color: #13294b;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.shop header, .identity, .actions, .stats, .shop nav, .shop footer, .bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.shop header {
+  justify-content: space-between;
+  padding: 26px;
+  color: white;
+  background: radial-gradient(circle at 85% -50%, #2570df, transparent 52%), #103476;
+}
+.identity { flex-wrap: nowrap; min-width: 0; }
+.identity svg { flex: none; color: #ffcb80; }
+.identity small { letter-spacing: .14em; color: #bfdbff; }
+.identity h1 { margin: 4px 0; font-size: clamp(19px, 3vw, 26px); color: white; }
+.actions { gap: 8px; font-size: 13px; }
+.actions button, .actions a, .shop > p button {
+  border: 1px solid #bed7ff;
+  border-radius: 22px;
+  padding: 9px 14px;
+  color: #143b85;
+  background: white;
+  cursor: pointer;
+  font: inherit;
+}
+.actions button[aria-pressed=false], .actions a { background: #ffcf88; border-color: transparent; }
+.actions button:disabled { opacity: .65; }
+.stats, .shop footer, .shop > p { padding: 12px 22px; background: #f1f7ff; font-size: 13px; }
+.stats span:last-child { color: #086549; }
+.shop nav { gap: 18px; padding: 0 20px; border-bottom: 1px solid #e6edf8; }
+.shop nav a { padding: 13px 0; text-transform: capitalize; border-bottom: 3px solid transparent; }
+.shop nav a[aria-current] { border-color: #1260e5; color: #1054ca; font-weight: 600; }
+.shop footer a, .about a { color: #1054ca; }
+.about, .ratings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 24px;
+  padding: 22px;
+}
+.shop h2 { font-size: 16px; margin: 0 0 12px; }
+.shop p { white-space: pre-line; margin: 6px 0; }
+.bar { margin: 8px 0; }
+.bar progress { accent-color: #118459; width: 65%; }
+.ratings article { padding: 12px 0; border-top: 1px solid #e6edf8; }
+@media (max-width: 680px) {
+  .shop header, .stats, .shop footer, .about, .ratings { padding: 14px; }
+  .about, .ratings { grid-template-columns: minmax(0, 1fr); }
+  .actions { font-size: 12px; }
+  .actions button, .actions a { padding: 9px 10px; }
+}
