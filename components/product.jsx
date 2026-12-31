@@ -133,6 +133,10 @@ export default function Product({ productId }) {
       .filter((item) => item.id !== p.id)
       .slice(0, 8),
     saved = wishlist.includes(String(p.id)),
+    reviewCount = Number(p.review_count) || 0,
+    rating = reviewCount > 0 && p.average_rating != null
+      ? Number(p.average_rating).toFixed(1)
+      : null,
     shareText = encodeURIComponent(`${p.name} ${shareUrl}`);
   const pick = (v) => {
     setVariantId(String(v.id));
@@ -262,20 +266,18 @@ export default function Product({ productId }) {
           </div>
           <div className="pg-pdp-info">
             <h1 className="pg-ptitle">{p.name}</h1>
-            <p className="pg-rating">
-              {p.average_rating != null ? (
-                <>
-                  <span className="pg-rbox">
-                    {Number(p.average_rating).toFixed(1)} ★
-                  </span>
-                  <a href="#reviews">
-                    {p.review_count} reviews
-                  </a>
-                </>
-              ) : (
-                'Be the first to review this product'
-              )}
-            </p>
+            <a className="pg-rating" href="#reviews"
+              aria-label={`${rating ? `${rating} out of 5, ` : ''}${reviewCount} ${reviewCount === 1 ? 'review' : 'reviews'}`}>
+              <span className={rating ? 'pg-rbox' : 'pg-rating-empty'} aria-hidden="true">
+                {rating ? `${rating} ★` : '☆'}
+              </span>
+              <span>{reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}</span>
+            </a>
+            {p.seller?.store_name && (
+              <p className="pg-sold-by">
+                Sold by:- <Link href={`/shop/?seller=${p.seller.id}`}>{p.seller.store_name}</Link>
+              </p>
+            )}
             <div className="pg-pricebox">
               <div className="pg-pnow">
                 {variant ? money(price) : 'Unavailable'}

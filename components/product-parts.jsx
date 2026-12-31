@@ -103,7 +103,6 @@ export function ProductDetails({ p, variant, review, busy }) {
   if (p.seller?.id && p.seller.store_name) {
     moreRows.push(['Sold by', <Link href={`/shop/?seller=${p.seller.id}`}>{p.seller.store_name}</Link>]);
   }
-  if (p.description?.trim()) rows.push(['Description', p.description]);
   return (
     <div className="pg-product-information">
       <section className="pg-product-info-panel" id="details" aria-labelledby="product-details-title">
@@ -117,6 +116,9 @@ export function ProductDetails({ p, variant, review, busy }) {
             </summary>
             <AttributeList rows={moreRows} />
           </details>
+        )}
+        {p.description?.trim() && (
+          <AttributeList rows={[[ 'Description', p.description ]]} />
         )}
         {p.size_guide && (
           <section className="pg-product-size-guide" id="size-guide">
