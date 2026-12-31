@@ -3064,6 +3064,31 @@ html .storefront-category-slider .store-scroll-arrow {
   padding: 28px 16px 48px;
   line-height: 1.65;
 }
+.pg-order-policy {
+  max-width: 960px;
+}
+.pg-order-policy-intro {
+  padding: clamp(18px, 4vw, 36px);
+  border-radius: 18px;
+  background: #eaf3ff;
+}
+.pg-order-policy-intro nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.pg-order-policy-intro nav a {
+  padding-block: 7px;
+  color: #1054b7;
+  font-weight: 600;
+  text-decoration: underline;
+}
+.pg-order-policy > section {
+  padding: 4px clamp(14px, 3vw, 24px) 10px;
+  margin-top: 12px;
+  border: 1px solid #dae5f4;
+  border-radius: 14px;
+}
 .pg-policy h1 {
   color: var(--pg-navy);
   font-size: 1.8rem;

@@ -10,7 +10,7 @@ test('no template or old brand words', () => {
     assert.doesNotMatch(text(page), /Unimart|Bootstrap/i, slug);
   }
   assert.deepEqual(Object.keys(policyPages).sort(), [
-    'about', 'privacy-policy', 'return-policy', 'terms-policy',
+    'about', 'cancellation-policy', 'privacy-policy', 'return-policy', 'terms-policy',
   ]);
 });
 test('legal pages carry placeholders', () => {

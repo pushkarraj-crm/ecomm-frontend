@@ -1,0 +1,110 @@
+.page {
+  width: min(100% - 32px, 1120px);
+  margin-inline: auto;
+  padding-block: clamp(18px, 4vw, 48px);
+  color: #152947;
+}
+
+.hero,
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  gap: clamp(16px, 3vw, 30px);
+}
+
+.hero {
+  align-items: center;
+  padding: clamp(20px, 4vw, 46px);
+  border-radius: 22px;
+  background: linear-gradient(125deg, #112b54, #194989);
+  color: #fff;
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  color: #fff;
+  font-size: clamp(26px, 4.5vw, 46px);
+}
+
+.page p {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.hero > div > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 8px 15px;
+  border-radius: 10px;
+  background: #ffd29d;
+  color: #182c47;
+  font-weight: 600;
+}
+
+.check,
+.support {
+  padding: clamp(16px, 3vw, 24px);
+  border-radius: 16px;
+}
+
+.check {
+  background: #fff;
+  color: #152947;
+}
+
+.page h2 {
+  margin: 0 0 10px;
+  font-size: clamp(18px, 2.5vw, 24px);
+  line-height: 1.25;
+}
+
+.layout {
+  align-items: start;
+  margin-top: clamp(20px, 4vw, 36px);
+}
+
+.questions details {
+  margin-top: 10px;
+  padding-inline: 16px;
+  border: 1px solid #dbe6f4;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.questions summary {
+  padding-block: 14px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.questions p,
+.support p {
+  color: #41536d;
+}
+
+.support {
+  background: #edf5ff;
+}
+
+.support a {
+  display: block;
+  padding-block: 8px;
+}
+
+.support a,
+.questions a {
+  color: #1154b3;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .hero,
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

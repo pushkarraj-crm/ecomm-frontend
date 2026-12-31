@@ -61,7 +61,9 @@ export default async function RootLayout({ children }) {
             <nav aria-label="Footer support links">
               <strong>Customer care</strong>
               <a href="/help-center/">Help centre</a>
-              <a href="/return-policy/">Returns and exchanges</a>
+              <a href="/shipping/">Shipping &amp; delivery</a>
+              <a href="/return-policy/">Order cancellation &amp; returns</a>
+              <a href="/cancellation-policy/">Cancellation policy</a>
               <a href="/privacy-policy/">Privacy policy</a>
               <a href="/terms-policy/">Terms and conditions</a>
               <a href="/about/">About us</a>

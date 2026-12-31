@@ -34,7 +34,7 @@ async function products() {
 
 export default async function sitemap() {
   const paths = [
-    '/', '/shop/', '/home/categories/', '/shopping-alternatives/', '/about/', '/help-center/', '/return-policy/', '/privacy-policy/', '/terms-policy/',
+    '/', '/shop/', '/home/categories/', '/shopping-alternatives/', '/about/', '/help-center/', '/shipping/', '/return-policy/', '/cancellation-policy/', '/privacy-policy/', '/terms-policy/',
   ];
   try {
     paths.push(...categoryPaths(await getPublicCategories()));
