@@ -47,6 +47,8 @@ html[data-theme='dark'] {
 /* marketplace.css sets --color-primary on body, which beats :root. */
 body {
   --color-primary: var(--pg-blue);
+  font-size: var(--store-type-body);
+  line-height: 1.55;
 }
 
 /* shared classes for later tasks */
@@ -686,7 +688,7 @@ html .storefront-section:empty {
   padding: 14px;
 }
 .store-product-body h3 {
-  font-size: 13px;
+  font-size: var(--store-type-card);
   font-weight: 500;
   line-height: 1.45;
   display: -webkit-box;
@@ -700,11 +702,11 @@ html .storefront-section:empty {
   color: var(--pg-blue);
 }
 .store-product-price strong {
-  font-size: 17px;
+  font-size: var(--store-type-card-price);
 }
 .store-product-price del {
   color: var(--pg-muted);
-  font-size: 12px;
+  font-size: var(--store-type-small);
 }
 .store-product-rating {
   position: absolute;
@@ -1622,8 +1624,9 @@ html[data-theme='dark'] .pg-save {
   color: #7bd88f;
 }
 .pg-ptitle {
-  font-size: 26px;
-  line-height: 1.25;
+  font-size: var(--store-title);
+  line-height: 1.24;
+  overflow-wrap: anywhere;
   margin: 6px 0 10px;
   letter-spacing: -0.4px;
 }
@@ -1632,7 +1635,7 @@ html[data-theme='dark'] .pg-save {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: var(--store-type-label);
   color: var(--pg-muted);
 }
 .pg-rbox {
@@ -1651,23 +1654,23 @@ html[data-theme='dark'] .pg-save {
   border: 1px solid var(--pg-line);
 }
 .pg-pnow {
-  font-size: 34px;
+  font-size: clamp(26px, 21px + 1.55vw, 38px);
   font-weight: 800;
   letter-spacing: -0.5px;
 }
 .pg-pnow s {
-  font-size: 17px;
+  font-size: clamp(14px, 13px + 0.3vw, 17px);
   color: var(--pg-muted);
   font-weight: 400;
   margin: 0 8px;
 }
 .pg-pnow em {
   font-style: normal;
-  font-size: 17px;
+  font-size: clamp(14px, 13px + 0.3vw, 17px);
   color: var(--pg-badge);
 }
 .pg-ptax {
-  font-size: 12px;
+  font-size: var(--store-type-small);
   color: var(--pg-muted);
 }
 .pg-save {
@@ -1735,7 +1738,7 @@ html[data-theme='dark'] .pg-save {
   width: auto;
   padding: 0;
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: var(--store-type-label);
   font-weight: 600;
 }
 .pg-guide {
@@ -1754,7 +1757,7 @@ html[data-theme='dark'] .pg-save {
   border-radius: 9px;
   padding: 6px 12px;
   min-height: 40px;
-  font-size: 14px;
+  font-size: var(--store-type-label);
   font-weight: 600;
   cursor: pointer;
 }
@@ -1794,7 +1797,7 @@ html[data-theme='dark'] .pg-save {
 .pg-quantity-stepper button:disabled { opacity: .5; cursor: not-allowed; }
 .pg-quantity-stepper output { text-align: center; font-variant-numeric: tabular-nums; }
 .pg-stock {
-  font-size: 12px;
+  font-size: var(--store-type-small);
   color: #e65100;
   font-weight: 600;
 }
@@ -1869,13 +1872,14 @@ html[data-theme='dark'] .pg-save {
   border-radius: 20px;
   background: var(--pg-surface);
   padding: clamp(14px, 2vw, 24px);
-  font-size: 14px;
-  line-height: 1.7;
+  font-size: var(--store-type-body);
+  line-height: 1.65;
   min-width: 0;
 }
 .pg-product-info-panel,
 .pg-product-size-guide { scroll-margin-top: calc(var(--pg-header-height, 75px) + 16px); }
-.pg-product-info-panel h3 { font-size: 16px; margin: 0 0 6px; }
+.pg-product-info-panel h3 { font-size: clamp(16px, 15px + 0.3vw, 20px); line-height: 1.35; margin: 0 0 6px; }
+.pg-product-info-panel .market-product-description { font-size: inherit; line-height: inherit; }
 .pg-product-info-panel section + section { margin-top: 16px; }
 .pg-product-size-guide p { white-space: pre-line; }
 .pg-reviews {
@@ -1943,12 +1947,6 @@ html[data-theme='dark'] .pg-save {
   }
   .pg-desk {
     display: none;
-  }
-  .pg-ptitle {
-    font-size: 20px;
-  }
-  .pg-pnow {
-    font-size: 28px;
   }
   .pg-stickybuy {
     display: flex;
@@ -2912,7 +2910,7 @@ html .storefront-category .pg-cat-pic svg { width: 100%; height: 100%; object-fi
   font-size: calc(var(--category-icon) * 0.62);
   line-height: 1;
 }
-html .storefront-category strong { display: block; max-width: 100%; font-size: 11px; font-weight: 500; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html .storefront-category strong { display: block; max-width: 100%; font-size: 12px; font-weight: 500; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 html .storefront-category-slider .store-scroll-arrow {
   top: calc(2px + var(--category-icon) / 2);
   width: 32px;
@@ -2958,9 +2956,9 @@ html .storefront-category-slider .store-scroll-arrow {
 .store-product { container: product-card / inline-size; }
 @container product-card (max-width: 190px) {
   .store-product-body { padding: 8px; gap: 6px; }
-  .store-product-price strong { font-size: 15px; }
-  .store-product-price del { font-size: 11px; }
-  .store-product-prepaid { font-size: 11px; line-height: 1.4; }
+  .store-product-price strong { font-size: clamp(15px, 14px + 0.18vw, 17px); }
+  .store-product-price del { font-size: 12px; }
+  .store-product-prepaid { font-size: 12px; line-height: 1.4; }
   .store-product-wish { top: 6px; right: 6px; }
   .store-product-off { top: 6px; left: 6px; }
   .store-product-rating { bottom: 5px; left: 5px; font-size: 11px; padding: 1px 5px; }

@@ -1,7 +1,12 @@
 /* Storefront surfaces are independent of the legacy HTML template card styles. */
 :root {
-  --store-heading: clamp(18px, 15px + 0.8vw, 26px);
-  --store-title: clamp(20px, 17px + 0.9vw, 28px);
+  --store-heading: clamp(18px, 15px + 0.85vw, 26px);
+  --store-title: clamp(22px, 18px + 1vw, 32px);
+  --store-type-body: clamp(14px, 13px + 0.24vw, 16px);
+  --store-type-small: clamp(12px, 11px + 0.2vw, 14px);
+  --store-type-label: clamp(13px, 12px + 0.2vw, 15px);
+  --store-type-card: clamp(13px, 12px + 0.16vw, 15px);
+  --store-type-card-price: clamp(16px, 15px + 0.27vw, 20px);
   --store-gap: clamp(16px, 2vw, 28px);
   --store-heading-gap: clamp(8px, 1vw, 14px);
   --store-accent: #1565e0;
@@ -25,7 +30,7 @@ html[data-theme='dark'] {
   background: var(--store-surface);
   color: var(--store-text);
   padding: 3px 0 0;
-  font-size: 14px;
+  font-size: var(--store-type-body);
 }
 .storefront-container {
   width: calc(100% - 80px);
@@ -553,7 +558,7 @@ html[data-theme='dark'] .storefront-category.tone-3 svg {
   .storefront-values > span {
     flex: 1 1 180px;
   }
-  .storefront-section-heading .storefront-eyebrow { font-size: 10px; letter-spacing: .6px; margin-bottom: 2px; }
+  .storefront-section-heading .storefront-eyebrow { font-size: var(--store-type-small); letter-spacing: .6px; margin-bottom: 2px; }
   .storefront-category {
     flex-basis: 145px;
     min-width: 145px;
