@@ -15,8 +15,9 @@ import { ProductCard } from './catalog';
 import { rememberView } from '@/lib/recent-views.mjs';
 import { trackClick } from '@/lib/product-stats.mjs';
 import ProductFeed from './product-feed';
-import { ProductTabs } from './product-parts';
-import { Empty, ErrorState, Field, Loading } from './ui';
+import { ProductDetails } from './product-parts';
+import MarketIcon from './market-icon';
+import { Empty, ErrorState, Loading } from './ui';
 export default function Product({ productId }) {
   const query = useSearchParams(),
     id = productId || query.get('product_id'),
@@ -38,7 +39,6 @@ export default function Product({ productId }) {
     [quantity, setQuantity] = useState(1),
     [photo, setPhoto] = useState(0),
     [busy, setBusy] = useState(false),
-    [tab, setTab] = useState('details'),
     [shareUrl, setShareUrl] = useState('');
   const zoom = useRef(null);
   const tracked = useRef(null);
@@ -91,8 +91,8 @@ export default function Product({ productId }) {
   }
   function add(e, buyNow = false) {
     e.preventDefault();
-    if (busy) return;
-    addToCart({ product: p, variant, quantity, image: fallback[0] || '', buyNow });
+    if (unavailable || away) return;
+    addToCart({ product: p, variant, quantity: selectedQuantity, image: fallback[0] || '', buyNow });
   }
   async function review(e) {
     e.preventDefault();
@@ -121,12 +121,13 @@ export default function Product({ productId }) {
   const price = Number(variant?.price),
     mrp = Number(variant?.original_price),
     off = discountPercent(price, mrp),
-    stock = Number(variant?.stock),
+    stock = Math.max(0, Number(variant?.stock) || 0),
+    selectedQuantity = Math.max(1, Math.min(quantity, stock || 1)),
     // Quality-blocked products keep their page but cannot be bought.
     away =
       awayText(p.seller_away_until) ||
       (p.quality_blocked ? 'Currently unavailable' : ''),
-    unavailable = busy || adding || !variant || !(stock > 0),
+    unavailable = busy || adding || Boolean(away) || stock === 0,
     index = Math.min(photo, Math.max(fallback.length - 1, 0)),
     others = (related.data?.results || related.data || [])
       .filter((item) => item.id !== p.id)
@@ -202,8 +203,10 @@ export default function Product({ productId }) {
                   href={`https://wa.me/?text=${shareText}`}
                   target="_blank"
                   rel="noopener noreferrer"
+                  aria-label="Share on WhatsApp (opens in a new tab)"
+                  title="Share on WhatsApp"
                 >
-                  Share on WhatsApp
+                  <MarketIcon name="whatsapp" size={23} />
                 </a>
               </div>
               <dialog
@@ -270,7 +273,7 @@ export default function Product({ productId }) {
                   <span className="pg-rbox">
                     {Number(p.average_rating).toFixed(1)} ★
                   </span>
-                  <a href="#reviews" onClick={() => setTab('reviews')}>
+                  <a href="#reviews">
                     {p.review_count} reviews
                   </a>
                 </>
@@ -309,104 +312,103 @@ export default function Product({ productId }) {
                 ))}
               </div>
             )}
-            <form onSubmit={add}>
-              <fieldset className="pg-opt">
-                <legend>
-                  Size
-                  {p.size_guide && (
-                    <a
-                      className="pg-guide"
-                      href="#details"
-                      onClick={() => setTab('details')}
-                    >
-                      Size guide
-                    </a>
-                  )}
-                </legend>
-                <div className="pg-chips">
-                  {[
-                    ...new Set((p.variants || []).map((v) => v.size || 'Standard')),
-                  ].map((size) => {
-                    const match = p.variants.find(
-                      (v) =>
-                        (v.size || 'Standard') === size &&
-                        v.color === variant?.color &&
-                        Number(v.stock) > 0,
-                    );
-                    return (
-                      <button
-                        type="button"
-                        key={size}
-                        disabled={!match}
-                        aria-pressed={(variant?.size || 'Standard') === size}
-                        onClick={() => pick(match)}
+            <form onSubmit={add} className="pg-product-options">
+              <div className="pg-variant-options">
+                <fieldset className="pg-opt">
+                  <legend>
+                    Size
+                    {p.size_guide && (
+                      <a
+                        className="pg-guide"
+                        href="#size-guide"
                       >
-                        {size}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
-              <fieldset className="pg-opt">
-                <legend>Colour</legend>
-                <div className="pg-chips">
-                  {(p.color_options || []).length > 1 &&
-                    p.color_options.map((option) => (
-                      <Link
-                        key={option.id}
-                        className="pg-color-link"
-                        href={productUrl(option)}
-                        prefetch={false}
-                        aria-current={
-                          String(option.id) === String(p.id) ? 'page' : undefined
-                        }
-                        aria-label={`View ${option.color}${option.in_stock ? '' : ' (out of stock)'}`}
-                      >
-                        {media(option.image) && (
-                          <img
-                            src={media(option.image)}
-                            width="40"
-                            height="48"
-                            alt=""
-                            loading="lazy"
-                          />
-                        )}
-                        <span>
-                          {option.color}
-                          {!option.in_stock && <small>Out of stock</small>}
-                        </span>
-                      </Link>
-                    ))}
-                  {((p.color_options || []).length > 1 &&
-                  new Set((p.variants || []).map((v) => v.color)).size === 1
-                    ? []
-                    : p.variants || []
-                  )
-                    .filter((v) => v.size === variant?.size)
-                    .map((v) => (
-                      <button
-                        type="button"
-                        key={v.id}
-                        disabled={Number(v.stock) <= 0}
-                        aria-pressed={String(v.id) === variantId}
-                        onClick={() => pick(v)}
-                      >
-                        {v.color || 'Standard'}
-                      </button>
-                    ))}
-                </div>
-              </fieldset>
+                        Size guide
+                      </a>
+                    )}
+                  </legend>
+                  <div className="pg-chips">
+                    {[
+                      ...new Set((p.variants || []).map((v) => v.size || 'Standard')),
+                    ].map((size) => {
+                      const available = p.variants.filter(
+                        (v) => (v.size || 'Standard') === size && Number(v.stock) > 0,
+                      );
+                      const match = available.find((v) => v.color === variant?.color) || available[0];
+                      return (
+                        <button
+                          type="button"
+                          key={size}
+                          disabled={!match}
+                          aria-pressed={(variant?.size || 'Standard') === size}
+                          onClick={() => pick(match)}
+                        >
+                          {size}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                <fieldset className="pg-opt">
+                  <legend>Colour</legend>
+                  <div className="pg-chips">
+                    {(p.color_options || []).length > 1 &&
+                      p.color_options.map((option) => (
+                        <Link
+                          key={option.id}
+                          className="pg-color-link"
+                          href={productUrl(option)}
+                          prefetch={false}
+                          aria-current={
+                            String(option.id) === String(p.id) ? 'page' : undefined
+                          }
+                          aria-label={`View ${option.color}${option.in_stock ? '' : ' (out of stock)'}`}
+                        >
+                          {media(option.image) && (
+                            <img
+                              src={media(option.image)}
+                              width="40"
+                              height="48"
+                              alt=""
+                              loading="lazy"
+                            />
+                          )}
+                          <span>
+                            {option.color}
+                            {!option.in_stock && <small>Out of stock</small>}
+                          </span>
+                        </Link>
+                      ))}
+                    {((p.color_options || []).length > 1 &&
+                    new Set((p.variants || []).map((v) => v.color)).size === 1
+                      ? []
+                      : p.variants || []
+                    )
+                      .filter((v) => v.size === variant?.size)
+                      .map((v) => (
+                        <button
+                          type="button"
+                          key={v.id}
+                          disabled={Number(v.stock) <= 0}
+                          aria-pressed={String(v.id) === variantId}
+                          onClick={() => pick(v)}
+                        >
+                          {v.color || 'Standard'}
+                        </button>
+                      ))}
+                  </div>
+                </fieldset>
+              </div>
               <div className="pg-qtyrow">
-                <Field
-                  label="Quantity"
-                  name="quantity"
-                  type="number"
-                  min="1"
-                  max={variant?.stock || 1}
-                  step="1"
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value)}
-                />
+                <span id="product-quantity-label">Quantity</span>
+                <div className="pg-quantity-stepper" role="group" aria-labelledby="product-quantity-label">
+                  <button type="button" aria-label="Decrease quantity"
+                    disabled={unavailable || selectedQuantity <= 1}
+                    onClick={() => setQuantity(selectedQuantity - 1)}>−</button>
+                  <output aria-live="polite">{selectedQuantity}</output>
+                  <button type="button" aria-label="Increase quantity"
+                    disabled={unavailable || selectedQuantity >= stock}
+                    onClick={() => setQuantity(selectedQuantity + 1)}>+</button>
+                </div>
                 <span className="pg-stock">
                   {stock <= 0
                     ? 'Currently out of stock'
@@ -448,11 +450,9 @@ export default function Product({ productId }) {
             )}
           </div>
         </div>
-        <ProductTabs
+        <ProductDetails
           p={p}
           variant={variant}
-          tab={tab}
-          setTab={setTab}
           review={review}
           busy={busy || adding}
         />
