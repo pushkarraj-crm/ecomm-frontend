@@ -261,11 +261,6 @@ export default function Product({ productId }) {
             </div>
           </div>
           <div className="pg-pdp-info">
-            {p.seller && (
-              <div className="pg-brandline">
-                <Link href={`/shop/?seller=${p.seller.id}`}>{p.seller.store_name}</Link>
-              </div>
-            )}
             <h1 className="pg-ptitle">{p.name}</h1>
             <p className="pg-rating">
               {p.average_rating != null ? (
@@ -437,17 +432,6 @@ export default function Product({ productId }) {
                 </div>
               </div>
             </div>
-            {p.seller && (
-              <div className="pg-seller">
-                <b className="pg-sav">
-                  {String(p.seller.store_name || 'S')[0].toUpperCase()}
-                </b>
-                <div>
-                  <b>Sold by {p.seller.store_name}</b>
-                </div>
-                <Link href={`/shop/?seller=${p.seller.id}`}>View shop →</Link>
-              </div>
-            )}
           </div>
         </div>
         <ProductDetails

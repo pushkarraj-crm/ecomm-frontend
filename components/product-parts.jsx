@@ -5,16 +5,16 @@ import { returnText, heightText } from '@/lib/product-info.mjs';
 import { Field } from './ui';
 
 const productAttributes = [
-  ['Skin type', 'skin_type'],
-  ['Net quantity', 'net_quantity', 'multipack'],
   ['Type', 'product_type', 'type', 'form'],
-  ['Flavour', 'flavour', 'flavor'],
+  ['Brand', 'brand'],
+  ['Net quantity', 'net_quantity', 'multipack'],
   ['Colour', 'color', 'primary_color'],
   ['Fabric', 'fabric', 'pillow_fabric'],
   ['Material', 'material'],
   ['Filling', 'filling'],
   ['Pattern', 'pattern', 'print_or_pattern_type'],
-  ['Brand', 'brand'],
+  ['Skin type', 'skin_type'],
+  ['Flavour', 'flavour', 'flavor'],
   ['Capacity', 'capacity'],
   ['Concern', 'concern'],
   ['Shelf life (best before)', 'shelf_life_best_before', 'shelf_life'],
@@ -46,7 +46,7 @@ function AttributeList({ rows }) {
   );
 }
 
-function ProductHighlights({ product }) {
+function catalogAttributes(product) {
   const data = product.catalog_details || {};
   const rows = productAttributes.flatMap(([label, ...keys]) => {
     const value = keys.map((key) => data[key]).find(
@@ -62,42 +62,61 @@ function ProductHighlights({ product }) {
   });
   const height = heightText(product);
   if (height) rows.push(['Height', height]);
-  if (!rows.length) return null;
-  return (
-    <section className="pg-product-highlights" aria-label="Product highlights">
-      <h3>Product highlights</h3>
-      <AttributeList rows={rows} />
-    </section>
-  );
+  return rows;
+}
+
+const primaryOrder = [
+  'type', 'brand', 'category', 'size', 'colour', 'net quantity', 'material',
+  'fabric', 'cover fabric', 'filling', 'pattern', 'product length',
+  'product width', 'height', 'net weight',
+];
+const additionalDetails = /\b(?:manufacturer|manufactured|manufacturing|packer|packed|packing|importer|imported|seller)\b|country of origin|made in/i;
+
+function attributeKey(label) {
+  return label.trim().toLowerCase().replace(/[_-]+/g, ' ').replace(/\bcolor\b/g, 'colour');
 }
 
 export function ProductDetails({ p, variant, review, busy }) {
-  const specs = new Map([
-    ['Category', p.category_name],
-    ['Size', variant?.size],
-    ['Colour', variant?.color],
-  ]);
+  const specs = new Map();
+  function setDetail(label, value) {
+    if (value != null && String(value).trim()) specs.set(attributeKey(label), [label, value]);
+  }
+  for (const [label, value] of catalogAttributes(p)) setDetail(label, value);
   for (const fields of [p.specifications, variant?.variant_attributes]) {
     for (const [key, value] of Object.entries(fields || {})) {
       const label = key.replaceAll('_', ' ').replace(/^./, (letter) => letter.toUpperCase());
       const values = (Array.isArray(value) ? value : [value]).filter(
         (item) => typeof item === 'number' || (typeof item === 'string' && item.trim()),
       );
-      if (values.length) specs.set(label, values.join(', '));
+      if (values.length && !/^description$/i.test(label)) setDetail(label, values.join(', '));
     }
   }
-  const rows = [...specs].filter(([, value]) => value);
+  setDetail('Category', p.category_name);
+  setDetail('Size', variant?.size);
+  setDetail('Colour', variant?.color);
+  const ordered = [
+    ...primaryOrder.filter((key) => specs.has(key)).map((key) => specs.get(key)),
+    ...[...specs].filter(([key]) => !primaryOrder.includes(key)).map(([, row]) => row),
+  ];
+  const rows = ordered.filter(([label]) => !additionalDetails.test(attributeKey(label)));
+  const moreRows = ordered.filter(([label]) => additionalDetails.test(attributeKey(label)));
+  if (p.seller?.id && p.seller.store_name) {
+    moreRows.push(['Sold by', <Link href={`/shop/?seller=${p.seller.id}`}>{p.seller.store_name}</Link>]);
+  }
+  if (p.description?.trim()) rows.push(['Description', p.description]);
   return (
     <div className="pg-product-information">
       <section className="pg-product-info-panel" id="details" aria-labelledby="product-details-title">
         <h2 id="product-details-title">Product details</h2>
-        {p.description && <p className="market-product-description">{p.description}</p>}
-        <ProductHighlights product={p} />
-        {rows.length > 0 && (
-          <section aria-label="Specifications">
-            <h3>Specifications</h3>
-            <AttributeList rows={rows} />
-          </section>
+        {rows.length > 0 && <AttributeList rows={rows} />}
+        {moreRows.length > 0 && (
+          <details className="pg-product-more">
+            <summary>
+              <span className="pg-more-open">View more</span>
+              <span className="pg-more-close">View less</span>
+            </summary>
+            <AttributeList rows={moreRows} />
+          </details>
         )}
         {p.size_guide && (
           <section className="pg-product-size-guide" id="size-guide">
