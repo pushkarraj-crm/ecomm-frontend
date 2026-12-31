@@ -4,6 +4,7 @@ import Template from './template';
 import TemplateInteractions from './template-interactions';
 import { HomeProducts } from './home-products';
 import PolicyPage from './policy-page';
+import AboutMarketplace from './about-marketplace';
 import { policyPages } from '@/lib/policies.mjs';
 const Catalog = dynamic(() => import('./catalog'));
 const Product = dynamic(() => import('./product'));
@@ -17,6 +18,7 @@ const Auth = dynamic(() => import('./auth'));
 const HelpCentre = dynamic(() => import('./help-centre'));
 const Categories = dynamic(() => import('./catalog').then((m) => m.Categories));
 export default function PageContent({ page }) {
+  if (page.slug === 'about') return <AboutMarketplace />;
   if (page.slug === 'help-center')
     return (
       <Suspense fallback={<div className="next-state">Loading help…</div>}>
