@@ -16,17 +16,15 @@ test('exactly one in-stock variant acts immediately on it', () => {
   assert.equal(choice.variant.id, 2);
 });
 
-test('several in-stock variants list every option, sold-out ones disabled', () => {
-  const choice = cardChoice({ variants: [v(1, 2, 'S', 'Red'), v(2, 0, 'M', 'Red'), v(3, 1, 'L')] });
-  assert.equal(choice.kind, 'choose');
-  assert.deepEqual(
-    choice.options.map((o) => [o.variant.id, o.label, o.disabled]),
-    [
-      [1, 'S / Red', false],
-      [2, 'M / Red', true],
-      [3, 'L', false],
-    ],
-  );
+test('quick add picks the lowest-priced stocked variant and keeps catalog order on ties', () => {
+  const choice = cardChoice({ variants: [
+    { ...v(1, 2, 'S', 'Red'), price: 400 },
+    { ...v(2, 0, 'M', 'Red'), price: 200 },
+    { ...v(3, 1, 'L'), price: '300' },
+    { ...v(4, 1, 'XL'), price: 300 },
+  ] });
+  assert.equal(choice.kind, 'single');
+  assert.equal(choice.variant.id, 3);
 });
 
 test('variantLabel falls back to Standard', () => {

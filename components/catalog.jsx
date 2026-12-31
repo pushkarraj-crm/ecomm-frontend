@@ -10,6 +10,7 @@ import {
   lowestPrice,
   money,
   productImages,
+  request,
 } from '@/lib/api.mjs';
 import { useResource, useStore } from './store-provider';
 import { Empty, ErrorState, Loading } from './ui';
@@ -64,17 +65,38 @@ function ProductPhoto({ image, preview, name }) {
 }
 
 export function ProductCard({ product, homeImagePreview = false }) {
-  const { wishlist, toggleWish, session, cart, guestCart } = useStore();
+  const { wishlist, toggleWish, session, cart, guestCart, updateGuestCart, refreshCart, notify } = useStore();
   const { addToCart, busy } = useAddToCart();
-  const cartItems = session && !session.seller ? cart?.items : guestCart;
-  const inCart = !session?.seller && Boolean(cartItems?.some(
-    (item) => String(item.product_id) === String(product.id) && Number(item.quantity) > 0,
-  ));
-  const [choosing, setChoosing] = useState(false);
+  const [removing, setRemoving] = useState(false);
   const choice = cardChoice(product);
+  const cartItems = session && !session.seller ? cart?.items : guestCart;
+  const cartItem = choice.kind === 'single' && !session?.seller
+    ? cartItems?.find((item) =>
+      String(item.product_variant ?? item.variant_id) === String(choice.variant.id) &&
+      Number(item.quantity) > 0,
+    )
+    : null;
+
   function startAdd() {
     if (choice.kind === 'single') addToCart({ product, variant: choice.variant });
-    else if (choice.kind === 'choose') setChoosing(true);
+  }
+
+  async function removeFromCart() {
+    if (!cartItem || busy || removing) return;
+    setRemoving(true);
+    try {
+      if (session) {
+        await request(`/cart/remove/${encodeURIComponent(cartItem.id)}/`, { method: 'DELETE' });
+        await refreshCart();
+      } else {
+        updateGuestCart(cartItem.variant_id, 0);
+      }
+      notify('Removed from your cart.');
+    } catch (error) {
+      notify(error.message, true);
+    } finally {
+      setRemoving(false);
+    }
   }
   const [image, secondImage] = productImages(product);
   const price = lowestPrice(product),
@@ -93,7 +115,7 @@ export function ProductCard({ product, homeImagePreview = false }) {
   const card = useRef(null);
   useEffect(() => observeView(card.current, product.id), [product.id]);
   return (
-    <article ref={card} className={`store-product${choosing ? ' is-choosing' : ''}`}>
+    <article ref={card} className="store-product">
       <div className="store-product-media">
         <Link href={url} aria-label={`View ${product.name}`}>
           {image && homeImagePreview ? (
@@ -134,15 +156,17 @@ export function ProductCard({ product, homeImagePreview = false }) {
         >
           <MarketIcon name="heart" size={20} />
         </button>
-        {inCart ? (
-          <Link href="/cart/" className="store-product-cart-icon is-in-cart"
-            aria-label={`${product.name} is in your cart. View cart`}>
+        {cartItem ? (
+          <button type="button" className="store-product-cart-icon is-in-cart"
+            disabled={busy || removing} onClick={removeFromCart}
+            aria-label={`Remove ${product.name} from cart`}>
             <MarketIcon name="check" size={20} />
-          </Link>
-        ) : (choice.kind === 'single' || choice.kind === 'choose') && (
+          </button>
+        ) : choice.kind === 'single' && (
           <button type="button" className="store-product-cart-icon"
-            disabled={busy} onClick={startAdd}
-            aria-label={`Add ${product.name} to cart`}>
+            disabled={busy || removing} onClick={startAdd}
+            aria-label={`Add ${product.name} to cart`}
+            title={[choice.variant.size, choice.variant.color].filter(Boolean).join(' / ') || undefined}>
             <MarketIcon name="plus" size={20} />
           </button>
         )}
@@ -170,32 +194,6 @@ export function ProductCard({ product, homeImagePreview = false }) {
           </span>
         ) : null}
       </div>
-      {choosing && choice.kind === 'choose' && (
-        <Sheet
-          className="pg-choose"
-          title="Choose an option"
-          label={`Choose an option for ${product.name}`}
-          lockScroll={!window.matchMedia('(min-width: 768px)').matches /* desktop popover keeps page scroll */}
-          onClose={() => setChoosing(false)}
-        >
-          <div className="pg-choose-list">
-            {choice.options.map(({ variant, label, disabled }) => (
-              <button
-                type="button"
-                key={variant.id}
-                disabled={disabled}
-                onClick={() => {
-                  setChoosing(false);
-                  addToCart({ product, variant });
-                }}
-              >
-                <span>{label}</span>
-                <small>{disabled ? 'Out of stock' : money(variant.price)}</small>
-              </button>
-            ))}
-          </div>
-        </Sheet>
-      )}
     </article>
   );
 }
