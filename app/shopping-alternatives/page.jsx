@@ -2,15 +2,15 @@ import Link from 'next/link';
 import { canonicalPage, featuredCategoryPath } from '@/lib/seo.mjs';
 
 export const metadata = {
-  title: 'Looking for a Flipkart or Meesho Alternative?',
-  description: 'Comparing online shopping platforms in India? Explore what Prigamart sells and what to check before ordering women’s clothing and baby essentials.',
+  title: 'Alternatives to Flipkart, Meesho & Amazon',
+  description: 'Comparing Flipkart, Meesho and Amazon with Prigamart? Explore Prigamart’s catalog and learn what to check on price, delivery and returns before ordering.',
   alternates: canonicalPage('/shopping-alternatives/').alternates,
 };
 
 export default function ShoppingAlternatives() {
   return (
     <article className="container py-4">
-      <h1>Looking for a Flipkart or Meesho alternative?</h1>
+      <h1>Looking for an alternative to Flipkart, Meesho or Amazon?</h1>
       <p>Prigamart is an independent online marketplace in India. If you’re comparing stores, start with the type of product you want, then check the price, available options and return terms on the individual listing.</p>
 
       <h2>What you can shop on Prigamart</h2>
