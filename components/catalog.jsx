@@ -70,12 +70,11 @@ export function ProductCard({ product, homeImagePreview = false }) {
   const inCart = !session?.seller && Boolean(cartItems?.some(
     (item) => String(item.product_id) === String(product.id) && Number(item.quantity) > 0,
   ));
-  // buyNow flag of the action waiting for a variant choice; null = chooser closed
-  const [pending, setPending] = useState(null);
+  const [choosing, setChoosing] = useState(false);
   const choice = cardChoice(product);
-  function start(buyNow) {
-    if (choice.kind === 'single') addToCart({ product, variant: choice.variant, buyNow });
-    else if (choice.kind === 'choose') setPending(buyNow);
+  function startAdd() {
+    if (choice.kind === 'single') addToCart({ product, variant: choice.variant });
+    else if (choice.kind === 'choose') setChoosing(true);
   }
   const [image, secondImage] = productImages(product);
   const price = lowestPrice(product),
@@ -94,7 +93,7 @@ export function ProductCard({ product, homeImagePreview = false }) {
   const card = useRef(null);
   useEffect(() => observeView(card.current, product.id), [product.id]);
   return (
-    <article ref={card} className={`store-product${pending != null ? ' is-choosing' : ''}`}>
+    <article ref={card} className={`store-product${choosing ? ' is-choosing' : ''}`}>
       <div className="store-product-media">
         <Link href={url} aria-label={`View ${product.name}`}>
           {image && homeImagePreview ? (
@@ -142,7 +141,7 @@ export function ProductCard({ product, homeImagePreview = false }) {
           </Link>
         ) : (choice.kind === 'single' || choice.kind === 'choose') && (
           <button type="button" className="store-product-cart-icon"
-            disabled={busy} onClick={() => start(false)}
+            disabled={busy} onClick={startAdd}
             aria-label={`Add ${product.name} to cart`}>
             <MarketIcon name="plus" size={20} />
           </button>
@@ -169,27 +168,15 @@ export function ProductCard({ product, homeImagePreview = false }) {
           <span className="store-product-oos" aria-disabled="true">
             Out of stock
           </span>
-        ) : (
-          <div className="store-product-buy">
-            <button
-              type="button"
-              className="pg-btn-primary"
-              disabled={busy}
-              aria-label={`Buy ${product.name} now`}
-              onClick={() => start(true)}
-            >
-              Buy now
-            </button>
-          </div>
-        )}
+        ) : null}
       </div>
-      {pending != null && choice.kind === 'choose' && (
+      {choosing && choice.kind === 'choose' && (
         <Sheet
           className="pg-choose"
           title="Choose an option"
           label={`Choose an option for ${product.name}`}
           lockScroll={!window.matchMedia('(min-width: 768px)').matches /* desktop popover keeps page scroll */}
-          onClose={() => setPending(null)}
+          onClose={() => setChoosing(false)}
         >
           <div className="pg-choose-list">
             {choice.options.map(({ variant, label, disabled }) => (
@@ -198,8 +185,8 @@ export function ProductCard({ product, homeImagePreview = false }) {
                 key={variant.id}
                 disabled={disabled}
                 onClick={() => {
-                  setPending(null);
-                  addToCart({ product, variant, buyNow: pending });
+                  setChoosing(false);
+                  addToCart({ product, variant });
                 }}
               >
                 <span>{label}</span>

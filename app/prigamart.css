@@ -608,9 +608,9 @@ html .storefront-section:empty {
   height: 40px;
   padding: 0;
   border: 1px solid var(--pg-blue);
-  border-radius: 12px;
-  background: var(--pg-surface);
-  color: var(--pg-blue);
+  border-radius: 50%;
+  background: var(--pg-blue);
+  color: #fff;
   box-shadow: 0 2px 8px rgb(11 37 80 / 15%);
 }
 .store-product .store-product-media > .store-product-cart-icon.is-in-cart {
@@ -749,39 +749,6 @@ html .storefront-section:empty {
 }
 .store-product-price strong {
   flex: none;
-}
-.store-product-buy {
-  container-type: inline-size;
-  display: flex;
-  gap: 6px;
-  margin-top: auto;
-}
-.store-product-buy > button {
-  flex: 1 1 0;
-  min-width: 0;
-  min-height: 40px;
-  padding: 0 6px;
-  border-radius: 10px;
-  font-size: 12px;
-  white-space: nowrap;
-}
-.store-product-buy > .pg-btn-primary {
-  box-shadow: none;
-}
-.store-product-buy > button:disabled {
-  opacity: 0.6;
-  cursor: wait;
-}
-.store-product-buy .pg-short {
-  display: none;
-}
-@container (max-width: 190px) {
-  .store-product-buy .pg-long {
-    display: none;
-  }
-  .store-product-buy .pg-short {
-    display: inline;
-  }
 }
 .store-product-oos {
   margin-top: auto;
@@ -3062,17 +3029,9 @@ html .storefront-category-slider .store-scroll-arrow {
   .store-product-price strong { font-size: 15px; }
   .store-product-price del { font-size: 11px; }
   .store-product-prepaid { font-size: 11px; line-height: 1.4; }
-  .store-product-buy { gap: 4px; }
-  .store-product-buy > button { padding-inline: 2px; }
   .store-product-wish { top: 6px; right: 6px; }
   .store-product-off { top: 6px; left: 6px; }
   .store-product-rating { bottom: 5px; left: 5px; font-size: 11px; padding: 1px 5px; }
-}
-@container product-card (max-width: 153px) {
-  .store-product-buy { flex-direction: column; }
-  .store-product-buy > button { flex: none; width: 100%; }
-  .store-product-buy .pg-long { display: inline; }
-  .store-product-buy .pg-short { display: none; }
 }
 @media (max-width: 640px) {
   .storefront-container[aria-labelledby="home-deals-title"] { width: calc(100% - 16px); }
