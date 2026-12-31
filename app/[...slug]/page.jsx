@@ -7,7 +7,7 @@ import { catalogLocation, selectedCategoryIds } from '@/lib/categories.mjs';
 import { SELLER_APP_URL } from '@/lib/api.mjs';
 import { sellerRedirects } from '@/lib/site-pages.mjs';
 import { API_BASE, productImages } from '@/lib/api.mjs';
-import { canonicalPage, jsonLd, pageTitles, productMeta, productStructuredData, STOREFRONT_URL } from '@/lib/seo.mjs';
+import { canonicalPage, featuredCategoryId, featuredCategoryPages, featuredCategoryPath, jsonLd, pageTitles, productMeta, productStructuredData, STOREFRONT_URL } from '@/lib/seo.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
 
 const loadProduct = cache(async (id) => {
@@ -37,15 +37,18 @@ export async function generateMetadata({ params, searchParams }) {
   const product = page?.kind === 'product' && page.productId
     ? await loadProduct(page.productId)
     : null;
-  const meta = product ? productMeta(product, STOREFRONT_URL) : known || { title: 'Page not found' };
   const privatePage = /^(account|checkout|signin|signup|seller|wishlist|my-|notifications|cart|reset-password)/.test(page?.slug || path);
   const shopQuery = path === 'shop' ? await searchParams : null;
+  const featuredId = featuredCategoryId(shopQuery);
+  const meta = product ? productMeta(product, STOREFRONT_URL)
+    : featuredCategoryPages[featuredId] || known || { title: 'Page not found' };
   const filteredShop = ['seller', 'search', 'category', 'category_ids', 'min_price', 'max_price',
     'size', 'color', 'in_stock', 'min_rating', 'sort', 'page'].some((key) => shopQuery?.[key]);
-  if (!page || privatePage || filteredShop || (page.kind === 'product' && !product)) {
+  if (!page || privatePage || (filteredShop && !featuredId) || (page.kind === 'product' && !product)) {
     return { ...meta, robots: { index: false, follow: !privatePage } };
   }
-  const canonical = canonicalPage(product ? productUrl(product) : `/${path}/`);
+  const canonical = canonicalPage(product ? productUrl(product)
+    : featuredId ? featuredCategoryPath(featuredId) : `/${path}/`);
   return {
     ...meta,
     ...canonical,

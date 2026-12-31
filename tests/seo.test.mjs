@@ -2,6 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { canonicalPage, categoryMeta, DEFAULT_OG_IMAGE, jsonLd, pageTitles, productMeta, productStructuredData } from '../lib/seo.mjs';
 import { rootPages, informationPages } from '../lib/site-pages.mjs';
+import { featuredCategoryId, featuredCategoryPath } from '../lib/seo.mjs';
+
+test('a featured category has one indexable URL, without arbitrary filters', () => {
+  assert.equal(featuredCategoryId({ category_ids: '10472' }), '10472');
+  assert.equal(featuredCategoryPath('10472'), '/shop/?category_ids=10472');
+  assert.equal(featuredCategoryId({ category_ids: '10472', sort: 'newest' }), null);
+  assert.equal(featuredCategoryId({ category_ids: '99999' }), null);
+});
 
 test('every page has a clean title', () => {
   for (const slug of [...rootPages, ...informationPages]) {

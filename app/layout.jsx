@@ -54,6 +54,7 @@ export default async function RootLayout({ children }) {
             <nav aria-label="Footer shopping links">
               <a href="/shop/">Shop all products</a>
               <a href="/home/categories/">All categories</a>
+              <a href="/shopping-alternatives/">Online shopping guide</a>
               <a href="/wishlist/">Your wishlist</a>
               <a href="/my-order-history/">Track your orders</a>
             </nav>
