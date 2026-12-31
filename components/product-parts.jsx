@@ -33,9 +33,9 @@ const productAttributes = [
   ['Net weight', 'net_weight_g'],
 ];
 
-function AttributeList({ rows, className }) {
+function AttributeList({ rows }) {
   return (
-    <dl className={className}>
+    <dl className="pg-attribute-list">
       {rows.map(([label, value]) => (
         <div key={label}>
           <dt>{label}</dt>
@@ -66,7 +66,7 @@ function ProductHighlights({ product }) {
   return (
     <section className="pg-product-highlights" aria-label="Product highlights">
       <h3>Product highlights</h3>
-      <AttributeList rows={rows} className="pg-highlight-grid" />
+      <AttributeList rows={rows} />
     </section>
   );
 }
@@ -96,7 +96,7 @@ export function ProductDetails({ p, variant, review, busy }) {
         {rows.length > 0 && (
           <section aria-label="Specifications">
             <h3>Specifications</h3>
-            <AttributeList rows={rows} className="pg-highlight-grid" />
+            <AttributeList rows={rows} />
           </section>
         )}
         {p.size_guide && (
