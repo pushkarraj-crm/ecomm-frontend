@@ -2,19 +2,21 @@ import { Suspense } from 'react';
 import MarketHome from '@/components/market-home';
 import { canonicalPage, jsonLd, STOREFRONT_URL } from '@/lib/seo.mjs';
 
-const description = 'Shop fashion, baby essentials, beauty and home products from independent sellers at Prigamart.';
+const title = 'Prigamart.com: Online Shopping Site for Fashion, Electronics & Home';
+const description = 'Shop fashion, baby essentials, beauty and home products from independent sellers on Prigamart.com. Browse categories and check prices, sizes and delivery options.';
 const { alternates, openGraph } = canonicalPage('/');
 export const metadata = {
-  title: { absolute: 'Prigamart | Online Shopping for Fashion, Baby & Home' },
+  title: { absolute: title },
   description,
   alternates,
   openGraph: {
     ...openGraph,
-    title: 'Prigamart | Online Shopping',
+    title,
     description,
     siteName: 'Prigamart',
     images: ['/og-default.png'],
   },
+  twitter: { card: 'summary_large_image', title, description, images: ['/og-default.png'] },
 };
 
 export default function Home() {
