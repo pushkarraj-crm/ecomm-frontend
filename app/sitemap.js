@@ -1,10 +1,17 @@
 import { API_BASE } from '@/lib/api.mjs';
 import { getPublicCategories } from '@/lib/category-server.mjs';
-import { categoryUrl, orderedCategories } from '@/lib/categories.mjs';
+import { categoryUrl } from '@/lib/categories.mjs';
 import { productUrl } from '@/lib/product-url.mjs';
+import { STOREFRONT_URL } from '@/lib/seo.mjs';
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app';
 export const dynamic = 'force-dynamic';
+
+function categoryPaths(categories) {
+  return categories.flatMap((category) => [
+    ...(category.slug ? [categoryUrl(category)] : []),
+    ...categoryPaths(category.children || []),
+  ]);
+}
 
 async function products() {
   const out = [];
@@ -30,7 +37,7 @@ export default async function sitemap() {
     '/', '/shop/', '/home/categories/', '/about/', '/help-center/', '/return-policy/', '/privacy-policy/', '/terms-policy/',
   ];
   try {
-    paths.push(...orderedCategories(await getPublicCategories()).map(categoryUrl));
+    paths.push(...categoryPaths(await getPublicCategories()));
   } catch (error) {
     console.error('sitemap: categories failed', error);
   }
@@ -39,5 +46,5 @@ export default async function sitemap() {
   } catch (error) {
     console.error('sitemap: products failed', error);
   }
-  return paths.map((path) => ({ url: new URL(path, SITE_URL).href }));
+  return [...new Set(paths)].map((path) => ({ url: new URL(path, STOREFRONT_URL).href }));
 }

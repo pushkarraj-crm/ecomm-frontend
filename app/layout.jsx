@@ -3,6 +3,7 @@ import { Poppins } from 'next/font/google';
 import Header from '@/components/header';
 import TabBar from '@/components/tab-bar';
 import { SELLER_APP_URL } from '@/lib/api.mjs';
+import { STOREFRONT_URL } from '@/lib/seo.mjs';
 import './globals.css';
 import './marketplace.css';
 import './storefront.css';
@@ -14,9 +15,7 @@ const poppins = Poppins({
   display: 'swap',
 });
 export const metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app',
-  ),
+  metadataBase: new URL(STOREFRONT_URL),
   title: { default: 'Prigamart | Online Shopping', template: '%s | Prigamart' },
   description:
     'Shop the latest products at Prigamart. Manage your cart, delivery addresses and orders with secure checkout.',

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pageTitles, productMeta, categoryMeta, DEFAULT_OG_IMAGE } from '../lib/seo.mjs';
+import { canonicalPage, categoryMeta, DEFAULT_OG_IMAGE, jsonLd, pageTitles, productMeta, productStructuredData } from '../lib/seo.mjs';
 import { rootPages, informationPages } from '../lib/site-pages.mjs';
 
 test('every page has a clean title', () => {
@@ -23,6 +23,19 @@ test('categoryMeta', () => {
   const m = categoryMeta({ name: 'Kurtis', slug: 'kurtis' }, '', 'https://x');
   assert.equal(m.title, 'Kurtis');
   assert.ok(m.openGraph.images[0].url.endsWith('/og-default.png'));
+});
+test('product structured data uses the storefront canonical, current price and stock', () => {
+  const url = canonicalPage('/shirt/dp/12/').alternates.canonical;
+  assert.equal(url, 'https://www.prigamart.com/shirt/dp/12/');
+  const product = { name: 'Shirt', price: '309.50', variants: [{ stock: 2 }] };
+  const info = productStructuredData(product, url);
+  assert.equal(info.offers.price, 309.5);
+  assert.equal(info.offers.priceCurrency, 'INR');
+  assert.equal(info.offers.availability, 'https://schema.org/InStock');
+  assert.equal(productStructuredData({ ...product, quality_blocked: true }, url).offers.availability,
+    'https://schema.org/OutOfStock');
+  assert.equal(productStructuredData({ ...product, price: null }, url).offers, undefined);
+  assert.ok(!jsonLd({ name: '</script>' }).includes('<'));
 });
 test('productMeta title price: no ₹0, keeps paise, drops .00', () => {
   const t = (price) => productMeta({ name: 'Saree', price, images: [] }, 'https://x').title;

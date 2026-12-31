@@ -1,4 +1,4 @@
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://d2c-storefront.vercel.app';
+import { STOREFRONT_URL } from '@/lib/seo.mjs';
 
 export default function robots() {
   return {
@@ -18,6 +18,6 @@ export default function robots() {
         '/reset-password/',
       ],
     },
-    sitemap: `${SITE_URL}/sitemap.xml`,
+    sitemap: `${STOREFRONT_URL}/sitemap.xml`,
   };
 }
