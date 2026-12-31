@@ -314,7 +314,7 @@ form.pg-google-signup > button:disabled { opacity: .65; cursor: wait; }
   box-sizing: border-box; overflow: auto; overscroll-behavior: contain; text-align: left;
   box-shadow: 0 18px 64px #11295230; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere;
 }
-.pg-sheet:not([open]) { display: none; }
+dialog.pg-sheet:not([open]) { display: none; }
 .pg-sheet::backdrop { background: #07183588; }
 body:has(dialog.pg-sheet[open]) { overflow: hidden; }
 .pg-sheet h2, .pg-sheet legend { font-size: 18px; font-weight: 600; margin: 0; color: #142c51; line-height: 1.35; }

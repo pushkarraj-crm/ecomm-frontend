@@ -1654,6 +1654,9 @@ html[data-theme='dark'] .pg-save {
 }
 .pg-seller-sheet { max-height: 85dvh; padding-bottom: env(safe-area-inset-bottom); }
 .pg-seller-sheet .pg-sheet-body { padding: 16px; }
+.pg-seller-about { margin-block: 16px; }
+.pg-seller-about h3 { font-size: 14px; font-weight: 600; margin: 0 0 6px; }
+.pg-seller-about p { margin: 0; font-size: 13px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
 .pg-seller-sheet-identity { display: flex; align-items: center; gap: 12px; }
 .pg-seller-sheet-identity > span {
   display: grid;

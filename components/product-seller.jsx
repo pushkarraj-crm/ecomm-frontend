@@ -11,6 +11,7 @@ const monthYear = new Intl.DateTimeFormat('en-IN', { month: 'short', year: 'nume
 
 export default function ProductSeller({ product, onClose }) {
   const seller = product.seller;
+  const about = seller.about?.trim();
   const { data, error, loading, reload } = useResource(
     `/products/${encodeURIComponent(product.id)}/seller-summary/`,
     { public: true },
@@ -36,6 +37,12 @@ export default function ProductSeller({ product, onClose }) {
           {since && <p>On Prigamart since {since}</p>}
         </div>
       </header>
+      {about && (
+        <section className="pg-seller-about">
+          <h3>About the seller</h3>
+          <p>{about}</p>
+        </section>
+      )}
       {loading && <p role="status">Loading seller details…</p>}
       {error && !useCatalog && (
         <div className="pg-seller-sheet-error" role="status">
