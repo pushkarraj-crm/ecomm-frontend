@@ -64,8 +64,12 @@ function ProductPhoto({ image, preview, name }) {
 }
 
 export function ProductCard({ product, homeImagePreview = false }) {
-  const { wishlist, toggleWish } = useStore();
+  const { wishlist, toggleWish, session, cart, guestCart } = useStore();
   const { addToCart, busy } = useAddToCart();
+  const cartItems = session && !session.seller ? cart?.items : guestCart;
+  const inCart = !session?.seller && Boolean(cartItems?.some(
+    (item) => String(item.product_id) === String(product.id) && Number(item.quantity) > 0,
+  ));
   // buyNow flag of the action waiting for a variant choice; null = chooser closed
   const [pending, setPending] = useState(null);
   const choice = cardChoice(product);
@@ -131,6 +135,18 @@ export function ProductCard({ product, homeImagePreview = false }) {
         >
           <MarketIcon name="heart" size={20} />
         </button>
+        {inCart ? (
+          <Link href="/cart/" className="store-product-cart-icon is-in-cart"
+            aria-label={`${product.name} is in your cart. View cart`}>
+            <MarketIcon name="check" size={20} />
+          </Link>
+        ) : (choice.kind === 'single' || choice.kind === 'choose') && (
+          <button type="button" className="store-product-cart-icon"
+            disabled={busy} onClick={() => start(false)}
+            aria-label={`Add ${product.name} to cart`}>
+            <MarketIcon name="plus" size={20} />
+          </button>
+        )}
       </div>
       <div className="store-product-body">
         <h3>
@@ -155,16 +171,6 @@ export function ProductCard({ product, homeImagePreview = false }) {
           </span>
         ) : (
           <div className="store-product-buy">
-            <button
-              type="button"
-              className="pg-btn-outline"
-              disabled={busy}
-              aria-label={`Add ${product.name} to cart`}
-              onClick={() => start(false)}
-            >
-              <span className="pg-long">Add to cart</span>
-              <span className="pg-short" aria-hidden="true">Add</span>
-            </button>
             <button
               type="button"
               className="pg-btn-primary"

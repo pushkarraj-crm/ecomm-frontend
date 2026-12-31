@@ -598,6 +598,28 @@ html .storefront-section:empty {
 .store-product-media img {
   transition: transform 0.5s;
 }
+.store-product .store-product-media > .store-product-cart-icon {
+  position: absolute;
+  z-index: 2;
+  inset: auto 8px 8px auto;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--pg-blue);
+  border-radius: 12px;
+  background: var(--pg-surface);
+  color: var(--pg-blue);
+  box-shadow: 0 2px 8px rgb(11 37 80 / 15%);
+}
+.store-product .store-product-media > .store-product-cart-icon.is-in-cart {
+  background: #087750;
+  border-color: #087750;
+  color: #fff;
+}
+.store-product-cart-icon:disabled { opacity: .65; cursor: wait; }
+.store-product-cart-icon:focus-visible { outline: 2px solid var(--pg-blue); outline-offset: 2px; }
 .store-product:hover .store-product-media img {
   transform: scale(1.06);
 }

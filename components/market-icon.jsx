@@ -1,4 +1,6 @@
 const paths = {
+  plus: 'M12 5v14M5 12h14',
+  check: 'm5 12 4 4L19 6',
   returns: 'M9 4 4 9l5 5 M4 9h10a6 6 0 0 1 0 12h-3',
   cart: 'M2 3h3l3 13h11l3-10H6 M10 21h.01 M18 21h.01',
   search: 'm21 21-5-5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
